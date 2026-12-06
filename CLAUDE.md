@@ -25,6 +25,7 @@ There is **no user-written code**. The engine only executes validated specs.
 - All fees/taxes (brokerage, STT, exchange charges, SEBI fee, GST, stamp duty) live in a config file, never hardcoded in logic.
 - Every engine feature gets tests, including hand-checkable cases.
 - Spec changes: regenerate the schema with `make schema` (a test fails if `docs/strategy-spec.schema.json` is stale); indicators are added only via the registry in `app/spec/indicators.py`.
+- Market data: timestamps are UTC bar-open times (daily bar = 09:15 IST); `ohlcv` stores raw prices, adjust on read (`load_bars(adjusted=True)`); the engine reads bars only through `DataHandler`. DB tests use a separate `<db>_test` database and skip if Postgres is down.
 - Keep modules small and typed; run ruff + mypy + pytest (and frontend lint/build) before declaring a step done.
 
 ## Progress
@@ -33,3 +34,4 @@ There is **no user-written code**. The engine only executes validated specs.
 
 - [x] Step 1 — Scaffold monorepo (backend, frontend, docker-compose, Alembic, CI) — verified: `docker compose up` healthy, /health OK, web 200, migration 0001 applied, worker runs tasks
 - [x] Step 2 — Strategy spec (`backend/app/spec/`, `docs/strategy-spec.md`, schema + 5 examples in `docs/`) — awaiting user review
+- [x] Step 3 — Market data layer (`backend/app/data/`, `docs/data.md`): tables + hypertable, NSE calendar, yfinance/CSV sources, adjustment, resampling, DataHandler, quality report; sample daily data for NIFTY50 + 5 stocks ingested

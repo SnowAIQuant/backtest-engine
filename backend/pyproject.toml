@@ -13,6 +13,10 @@ dependencies = [
     "alembic>=1.13",
     "celery[redis]>=5.4",
     "redis>=5.0",
+    "pandas>=3.1.2",
+    "numpy>=2.5.5",
+    "yfinance>=1.8.0",
+    "tzdata>=2026.6",
 ]
 
 [dependency-groups]
@@ -23,6 +27,7 @@ dev = [
     "ruff>=0.6",
     "mypy>=1.11",
     "celery-types>=0.22",
+    "pandas-stubs>=3.1.2.261202",
 ]
 
 [build-system]
@@ -44,10 +49,10 @@ select = ["E", "F", "W", "I", "B", "UP", "N", "SIM", "RUF"]
 python_version = "3.12"
 strict = true
 plugins = ["pydantic.mypy"]
-files = ["app", "tests", "alembic"]
+files = ["app", "tests", "alembic", "scripts"]
 
 [[tool.mypy.overrides]]
-module = ["alembic.*"]
+module = ["alembic.*", "yfinance.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

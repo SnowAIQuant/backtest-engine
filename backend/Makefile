@@ -1,4 +1,4 @@
-.PHONY: install lint format typecheck test dev worker migrate schema
+.PHONY: install lint format typecheck test dev worker migrate schema ingest-sample data-report calendar
 
 install:
 	uv sync
@@ -28,3 +28,17 @@ migrate:
 
 schema:
 	uv run python -m app.spec.schema
+
+SAMPLE_SYMBOLS := ^NSEI RELIANCE.NS HDFCBANK.NS ICICIBANK.NS INFY.NS TCS.NS
+SAMPLE_START ?= 2016-12-06
+
+# Daily sample data (needs network + a migrated database).
+ingest-sample:
+	for s in $(SAMPLE_SYMBOLS); do uv run python -m app.data.ingest --symbol "$$s" --timeframe 1d --start $(SAMPLE_START) || exit 1; done
+
+data-report:
+	uv run python -m app.data.report
+
+# Regenerate the NSE holiday calendar from Yahoo history (review the diff!).
+calendar:
+	uv run python scripts/build_nse_calendar.py
