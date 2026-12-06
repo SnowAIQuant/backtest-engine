@@ -1,0 +1,84 @@
+{
+  "spec_version": "1.0",
+  "metadata": {
+    "name": "15-minute opening range breakout",
+    "description": "Buy a break above the first 15 minutes' high (short a break below its low), above/below VWAP. One trade a day.",
+    "version": 1,
+    "created_by": "examples"
+  },
+  "universe": {
+    "instruments": [
+      { "type": "equity", "exchange": "NSE", "symbol": "ICICIBANK" },
+      { "type": "equity", "exchange": "NSE", "symbol": "AXISBANK" }
+    ],
+    "segment": "equity_intraday"
+  },
+  "timeframe": "5m",
+  "entry": {
+    "long": {
+      "type": "all",
+      "conditions": [
+        {
+          "type": "compare",
+          "left": { "type": "price", "field": "close" },
+          "op": "crosses_above",
+          "right": {
+            "type": "indicator",
+            "ind": "OPENING_RANGE",
+            "params": { "minutes": 15 },
+            "output": "high"
+          }
+        },
+        {
+          "type": "compare",
+          "left": { "type": "price", "field": "close" },
+          "op": "gt",
+          "right": { "type": "indicator", "ind": "VWAP", "params": {} }
+        }
+      ]
+    },
+    "short": {
+      "type": "all",
+      "conditions": [
+        {
+          "type": "compare",
+          "left": { "type": "price", "field": "close" },
+          "op": "crosses_below",
+          "right": {
+            "type": "indicator",
+            "ind": "OPENING_RANGE",
+            "params": { "minutes": 15 },
+            "output": "low"
+          }
+        },
+        {
+          "type": "not",
+          "condition": {
+            "type": "compare",
+            "left": { "type": "price", "field": "close" },
+            "op": "gte",
+            "right": { "type": "indicator", "ind": "VWAP", "params": {} }
+          }
+        }
+      ]
+    }
+  },
+  "exit": {
+    "stop_loss": { "type": "points", "points": 5 },
+    "target": { "type": "risk_reward", "ratio": 1.5 },
+    "square_off_time": "15:15"
+  },
+  "sizing": { "type": "risk_percent", "percent": 0.5 },
+  "session": {
+    "trading_window": { "start": "09:15", "end": "15:15" },
+    "no_new_entries_after": "13:00",
+    "max_trades_per_day": 1
+  },
+  "backtest": {
+    "start_date": "2023-01-01",
+    "end_date": "2024-12-31",
+    "initial_capital": 500000,
+    "slippage": { "type": "pct", "percent": 0.03 },
+    "charges_profile": "zerodha_intraday"
+  }
+}

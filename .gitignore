@@ -1,0 +1,74 @@
+# ---- Secrets & local config (never commit) ----
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.crt
+secrets/
+credentials*.json
+docker-compose.override.yml
+
+# ---- Claude Code / AI assistant local state ----
+.claude/settings.local.json
+.claude/*.local.*
+CLAUDE.local.md
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+dist/
+build/
+
+# ---- Node / Next.js ----
+node_modules/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+.vercel/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# ---- Market data & backtest artefacts (large / possibly licensed) ----
+/data/
+*.parquet
+*.feather
+*.h5
+*.duckdb
+*.sqlite
+*.sqlite3
+*.db
+results/
+
+# ---- Logs & temp ----
+*.log
+logs/
+tmp/
+*.tmp
+*.bak
+
+# ---- OS / editors ----
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*~
+.idea/
+.vscode/
+*.code-workspace

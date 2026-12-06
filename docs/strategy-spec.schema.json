@@ -1,0 +1,2390 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://backtesting-engine.local/schemas/strategy-spec-1.0.json",
+  "$defs": {
+    "ADXOperand": {
+      "additionalProperties": false,
+      "description": "Average directional index, 0-100",
+      "properties": {
+        "type": {
+          "const": "indicator",
+          "title": "Type",
+          "type": "string"
+        },
+        "ind": {
+          "const": "ADX",
+          "title": "Ind",
+          "type": "string"
+        },
+        "params": {
+          "$ref": "#/$defs/ADXParams"
+        },
+        "offset": {
+          "default": 0,
+          "description": "Use the value N bars ago",
+          "maximum": 1000,
+          "minimum": 0,
+          "title": "Offset",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "type",
+        "ind",
+        "params"
+      ],
+      "title": "ADXOperand",
+      "type": "object"
+    },
+    "ADXParams": {
+      "additionalProperties": false,
+      "properties": {
+        "period": {
+          "description": "Lookback length in bars",
+          "examples": [
+            14
+          ],
+          "maximum": 500,
+          "minimum": 1,
+          "title": "Period",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "period"
+      ],
+      "title": "ADXParams",
+      "type": "object"
+    },
+    "ATROperand": {
+      "additionalProperties": false,
+      "description": "Average true range (Wilder)",
+      "properties": {
+        "type": {
+          "const": "indicator",
+          "title": "Type",
+          "type": "string"
+        },
+        "ind": {
+          "const": "ATR",
+          "title": "Ind",
+          "type": "string"
+        },
+        "params": {
+          "$ref": "#/$defs/ATRParams"
+        },
+        "offset": {
+          "default": 0,
+          "description": "Use the value N bars ago",
+          "maximum": 1000,
+          "minimum": 0,
+          "title": "Offset",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "type",
+        "ind",
+        "params"
+      ],
+      "title": "ATROperand",
+      "type": "object"
+    },
+    "ATRParams": {
+      "additionalProperties": false,
+      "properties": {
+        "period": {
+          "description": "Lookback length in bars",
+          "examples": [
+            14
+          ],
+          "maximum": 500,
+          "minimum": 1,
+          "title": "Period",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "period"
+      ],
+      "title": "ATRParams",
+      "type": "object"
+    },
+    "All": {
+      "additionalProperties": false,
+      "description": "True when every child condition is true (logical AND).",
+      "properties": {
+        "type": {
+          "const": "all",
+          "title": "Type",
+          "type": "string"
+        },
+        "conditions": {
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "all": "#/$defs/All",
+                "any": "#/$defs/AnyOf",
+                "compare": "#/$defs/Compare",
+                "not": "#/$defs/Not"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/Compare"
+              },
+              {
+                "$ref": "#/$defs/All"
+              },
+              {
+                "$ref": "#/$defs/AnyOf"
+              },
+              {
+                "$ref": "#/$defs/Not"
+              }
+            ]
+          },
+          "minItems": 1,
+          "title": "Conditions",
+          "type": "array"
+        }
+      },
+      "required": [
+        "type",
+        "conditions"
+      ],
+      "title": "All",
+      "type": "object"
+    },
+    "AnyOf": {
+      "additionalProperties": false,
+      "description": "True when at least one child condition is true (logical OR).",
+      "properties": {
+        "type": {
+          "const": "any",
+          "title": "Type",
+          "type": "string"
+        },
+        "conditions": {
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "all": "#/$defs/All",
+                "any": "#/$defs/AnyOf",
+                "compare": "#/$defs/Compare",
+                "not": "#/$defs/Not"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/Compare"
+              },
+              {
+                "$ref": "#/$defs/All"
+              },
+              {
+                "$ref": "#/$defs/AnyOf"
+              },
+              {
+                "$ref": "#/$defs/Not"
+              }
+            ]
+          },
+          "minItems": 1,
+          "title": "Conditions",
+          "type": "array"
+        }
+      },
+      "required": [
+        "type",
+        "conditions"
+      ],
+      "title": "AnyOf",
+      "type": "object"
+    },
+    "AtrDistance": {
+      "additionalProperties": false,
+      "description": "Distance as a multiple of ATR(period), measured on the entry bar.",
+      "properties": {
+        "type": {
+          "const": "atr",
+          "title": "Type",
+          "type": "string"
+        },
+        "multiple": {
+          "exclusiveMinimum": 0,
+          "maximum": 50,
+          "title": "Multiple",
+          "type": "number"
+        },
+        "period": {
+          "maximum": 500,
+          "minimum": 1,
+          "title": "Period",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "type",
+        "multiple",
+        "period"
+      ],
+      "title": "AtrDistance",
+      "type": "object"
+    },
+    "BBANDSOperand": {
+      "additionalProperties": false,
+      "description": "Bollinger Bands",
+      "properties": {
+        "type": {
+          "const": "indicator",
+          "title": "Type",
+          "type": "string"
+        },
+        "ind": {
+          "const": "BBANDS",
+          "title": "Ind",
+          "type": "string"
+        },
+        "params": {
+          "$ref": "#/$defs/BBANDSParams"
+        },
+        "source": {
+          "description": "Price series the indicator reads",
+          "enum": [
+            "open",
+            "high",
+            "low",
+            "close",
+            "volume"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "output": {
+          "description": "Which output to use",
+          "enum": [
+            "upper",
+            "middle",
+            "lower"
+          ],
+          "title": "Output",
+          "type": "string"
+        },
+        "offset": {
+          "default": 0,
+          "description": "Use the value N bars ago",
+          "maximum": 1000,
+          "minimum": 0,
+          "title": "Offset",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "type",
+        "ind",
+        "params",
+        "source",
+        "output"
+      ],
+      "title": "BBANDSOperand",
+      "type": "object"
+    },
+    "BBANDSParams": {
+      "additionalProperties": false,
+      "properties": {
+        "period": {
+          "description": "Lookback length in bars",
+          "examples": [
+            20
+          ],
+          "maximum": 500,
+          "minimum": 1,
+          "title": "Period",
+          "type": "integer"
+        },
+        "std_dev": {
+          "description": "Band width in standard deviations",
+          "examples": [
+            2.0
+          ],
+          "maximum": 10.0,
+          "minimum": 0.1,
+          "title": "Std Dev",
+          "type": "number"
+        }
+      },
+      "required": [
+        "period",
+        "std_dev"
+      ],
+      "title": "BBANDSParams",
+      "type": "object"
+    },
+    "BacktestSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "start_date": {
+          "format": "date",
+          "title": "Start Date",
+          "type": "string"
+        },
+        "end_date": {
+          "format": "date",
+          "title": "End Date",
+          "type": "string"
+        },
+        "initial_capital": {
+          "description": "INR",
+          "exclusiveMinimum": 0,
+          "title": "Initial Capital",
+          "type": "number"
+        },
+        "slippage": {
+          "discriminator": {
+            "mapping": {
+              "pct": "#/$defs/PctSlippage",
+              "ticks": "#/$defs/TicksSlippage"
+            },
+            "propertyName": "type"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/PctSlippage"
+            },
+            {
+              "$ref": "#/$defs/TicksSlippage"
+            }
+          ],
+          "title": "Slippage"
+        },
+        "charges_profile": {
+          "description": "Name of a charges profile in the fees config, e.g. 'zerodha_equity'",
+          "pattern": "^[a-z0-9_]{1,64}$",
+          "title": "Charges Profile",
+          "type": "string"
+        }
+      },
+      "required": [
+        "start_date",
+        "end_date",
+        "initial_capital",
+        "slippage",
+        "charges_profile"
+      ],
+      "title": "BacktestSettings",
+      "type": "object"
+    },
+    "BarsTimeExit": {
+      "additionalProperties": false,
+      "description": "Exit after the position has been held for N bars.",
+      "properties": {
+        "type": {
+          "const": "bars",
+          "title": "Type",
+          "type": "string"
+        },
+        "bars": {
+          "maximum": 100000,
+          "minimum": 1,
+          "title": "Bars",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "type",
+        "bars"
+      ],
+      "title": "BarsTimeExit",
+      "type": "object"
+    },
+    "Compare": {
+      "additionalProperties": false,
+      "description": "Leaf comparison ``left <op> right``, evaluated on the current bar.\n\n``crosses_above``: left[t-1] <= right[t-1] and left[t] > right[t].\n``crosses_below``: left[t-1] >= right[t-1] and left[t] < right[t].",
+      "properties": {
+        "type": {
+          "const": "compare",
+          "title": "Type",
+          "type": "string"
+        },
+        "left": {
+          "discriminator": {
+            "mapping": {
+              "constant": "#/$defs/ConstantOperand",
+              "indicator": {
+                "discriminator": {
+                  "mapping": {
+                    "ADX": "#/$defs/ADXOperand",
+                    "ATR": "#/$defs/ATROperand",
+                    "BBANDS": "#/$defs/BBANDSOperand",
+                    "EMA": "#/$defs/EMAOperand",
+                    "MACD": "#/$defs/MACDOperand",
+                    "OPENING_RANGE": "#/$defs/OPENING_RANGEOperand",
+                    "RSI": "#/$defs/RSIOperand",
+                    "SMA": "#/$defs/SMAOperand",
+                    "STOCH": "#/$defs/STOCHOperand",
+                    "SUPERTREND": "#/$defs/SUPERTRENDOperand",
+                    "VWAP": "#/$defs/VWAPOperand",
+                    "WMA": "#/$defs/WMAOperand"
+                  },
+                  "propertyName": "ind"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/$defs/SMAOperand"
+                  },
+                  {
+                    "$ref": "#/$defs/EMAOperand"
+                  },
+                  {
+                    "$ref": "#/$defs/WMAOperand"
+                  },
+                  {
+                    "$ref": "#/$defs/RSIOperand"
+                  },
+                  {
+                    "$ref": "#/$defs/MACDOperand"
+                  },
+                  {
+                    "$ref": "#/$defs/BBANDSOperand"
+                  },
+                  {
+                    "$ref": "#/$defs/ATROperand"
+                  },
+                  {
+                    "$ref": "#/$defs/SUPERTRENDOperand"
+                  },
+                  {
+                    "$ref": "#/$defs/STOCHOperand"
+                  },
+                  {
+                    "$ref": "#/$defs/ADXOperand"
+                  },
+                  {
+                    "$ref": "#/$defs/VWAPOperand"
+                  },
+                  {
+                    "$ref": "#/$defs/OPENING_RANGEOperand"
+                  }
+                ]
+              },
+              "price": "#/$defs/PriceOperand"
+            },
+            "propertyName": "type"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/PriceOperand"
+            },
+            {
+              "$ref": "#/$defs/ConstantOperand"
+            },
+            {
+              "discriminator": {
+                "mapping": {
+                  "ADX": "#/$defs/ADXOperand",
+                  "ATR": "#/$defs/ATROperand",
+                  "BBANDS": "#/$defs/BBANDSOperand",
+                  "EMA": "#/$defs/EMAOperand",
+                  "MACD": "#/$defs/MACDOperand",
+                  "OPENING_RANGE": "#/$defs/OPENING_RANGEOperand",
+                  "RSI": "#/$defs/RSIOperand",
+                  "SMA": "#/$defs/SMAOperand",
+                  "STOCH": "#/$defs/STOCHOperand",
+                  "SUPERTREND": "#/$defs/SUPERTRENDOperand",
+                  "VWAP": "#/$defs/VWAPOperand",
+                  "WMA": "#/$defs/WMAOperand"
+                },
+                "propertyName": "ind"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/SMAOperand"
+                },
+                {
+                  "$ref": "#/$defs/EMAOperand"
+                },
+                {
+                  "$ref": "#/$defs/WMAOperand"
+                },
+                {
+                  "$ref": "#/$defs/RSIOperand"
+                },
+                {
+                  "$ref": "#/$defs/MACDOperand"
+                },
+                {
+                  "$ref": "#/$defs/BBANDSOperand"
+                },
+                {
+                  "$ref": "#/$defs/ATROperand"
+                },
+                {
+                  "$ref": "#/$defs/SUPERTRENDOperand"
+                },
+                {
+                  "$ref": "#/$defs/STOCHOperand"
+                },
+                {
+                  "$ref": "#/$defs/ADXOperand"
+                },
+                {
+                  "$ref": "#/$defs/VWAPOperand"
+                },
+                {
+                  "$ref": "#/$defs/OPENING_RANGEOperand"
+                }
+              ]
+            }
+          ],
+          "title": "Left"
+        },
+        "op": {
+          "enum": [
+            "gt",
+            "gte",
+            "lt",
+            "lte",
+            "eq",
+            "crosses_above",
+            "crosses_below"
+          ],
+          "title": "Op",
+          "type": "string"
+        },
+        "right": {
+          "discriminator": {
+            "mapping": {
+              "constant": "#/$defs/ConstantOperand",
+              "indicator": {
+                "discriminator": {
+                  "mapping": {
+                    "ADX": "#/$defs/ADXOperand",
+                    "ATR": "#/$defs/ATROperand",
+                    "BBANDS": "#/$defs/BBANDSOperand",
+                    "EMA": "#/$defs/EMAOperand",
+                    "MACD": "#/$defs/MACDOperand",
+                    "OPENING_RANGE": "#/$defs/OPENING_RANGEOperand",
+                    "RSI": "#/$defs/RSIOperand",
+                    "SMA": "#/$defs/SMAOperand",
+                    "STOCH": "#/$defs/STOCHOperand",
+                    "SUPERTREND": "#/$defs/SUPERTRENDOperand",
+                    "VWAP": "#/$defs/VWAPOperand",
+                    "WMA": "#/$defs/WMAOperand"
+                  },
+                  "propertyName": "ind"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/$defs/SMAOperand"
+                  },
+                  {
+                    "$ref": "#/$defs/EMAOperand"
+                  },
+                  {
+                    "$ref": "#/$defs/WMAOperand"
+                  },
+                  {
+                    "$ref": "#/$defs/RSIOperand"
+                  },
+                  {
+                    "$ref": "#/$defs/MACDOperand"
+                  },
+                  {
+                    "$ref": "#/$defs/BBANDSOperand"
+                  },
+                  {
+                    "$ref": "#/$defs/ATROperand"
+                  },
+                  {
+                    "$ref": "#/$defs/SUPERTRENDOperand"
+                  },
+                  {
+                    "$ref": "#/$defs/STOCHOperand"
+                  },
+                  {
+                    "$ref": "#/$defs/ADXOperand"
+                  },
+                  {
+                    "$ref": "#/$defs/VWAPOperand"
+                  },
+                  {
+                    "$ref": "#/$defs/OPENING_RANGEOperand"
+                  }
+                ]
+              },
+              "price": "#/$defs/PriceOperand"
+            },
+            "propertyName": "type"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/PriceOperand"
+            },
+            {
+              "$ref": "#/$defs/ConstantOperand"
+            },
+            {
+              "discriminator": {
+                "mapping": {
+                  "ADX": "#/$defs/ADXOperand",
+                  "ATR": "#/$defs/ATROperand",
+                  "BBANDS": "#/$defs/BBANDSOperand",
+                  "EMA": "#/$defs/EMAOperand",
+                  "MACD": "#/$defs/MACDOperand",
+                  "OPENING_RANGE": "#/$defs/OPENING_RANGEOperand",
+                  "RSI": "#/$defs/RSIOperand",
+                  "SMA": "#/$defs/SMAOperand",
+                  "STOCH": "#/$defs/STOCHOperand",
+                  "SUPERTREND": "#/$defs/SUPERTRENDOperand",
+                  "VWAP": "#/$defs/VWAPOperand",
+                  "WMA": "#/$defs/WMAOperand"
+                },
+                "propertyName": "ind"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/SMAOperand"
+                },
+                {
+                  "$ref": "#/$defs/EMAOperand"
+                },
+                {
+                  "$ref": "#/$defs/WMAOperand"
+                },
+                {
+                  "$ref": "#/$defs/RSIOperand"
+                },
+                {
+                  "$ref": "#/$defs/MACDOperand"
+                },
+                {
+                  "$ref": "#/$defs/BBANDSOperand"
+                },
+                {
+                  "$ref": "#/$defs/ATROperand"
+                },
+                {
+                  "$ref": "#/$defs/SUPERTRENDOperand"
+                },
+                {
+                  "$ref": "#/$defs/STOCHOperand"
+                },
+                {
+                  "$ref": "#/$defs/ADXOperand"
+                },
+                {
+                  "$ref": "#/$defs/VWAPOperand"
+                },
+                {
+                  "$ref": "#/$defs/OPENING_RANGEOperand"
+                }
+              ]
+            }
+          ],
+          "title": "Right"
+        }
+      },
+      "required": [
+        "type",
+        "left",
+        "op",
+        "right"
+      ],
+      "title": "Compare",
+      "type": "object"
+    },
+    "ConstantOperand": {
+      "additionalProperties": false,
+      "description": "A fixed number, e.g. 30 for an RSI threshold.",
+      "properties": {
+        "type": {
+          "const": "constant",
+          "title": "Type",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "number"
+        }
+      },
+      "required": [
+        "type",
+        "value"
+      ],
+      "title": "ConstantOperand",
+      "type": "object"
+    },
+    "EMAOperand": {
+      "additionalProperties": false,
+      "description": "Exponential moving average",
+      "properties": {
+        "type": {
+          "const": "indicator",
+          "title": "Type",
+          "type": "string"
+        },
+        "ind": {
+          "const": "EMA",
+          "title": "Ind",
+          "type": "string"
+        },
+        "params": {
+          "$ref": "#/$defs/EMAParams"
+        },
+        "source": {
+          "description": "Price series the indicator reads",
+          "enum": [
+            "open",
+            "high",
+            "low",
+            "close",
+            "volume"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "offset": {
+          "default": 0,
+          "description": "Use the value N bars ago",
+          "maximum": 1000,
+          "minimum": 0,
+          "title": "Offset",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "type",
+        "ind",
+        "params",
+        "source"
+      ],
+      "title": "EMAOperand",
+      "type": "object"
+    },
+    "EMAParams": {
+      "additionalProperties": false,
+      "properties": {
+        "period": {
+          "description": "Lookback length in bars",
+          "examples": [
+            20
+          ],
+          "maximum": 500,
+          "minimum": 1,
+          "title": "Period",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "period"
+      ],
+      "title": "EMAParams",
+      "type": "object"
+    },
+    "EntryRules": {
+      "additionalProperties": false,
+      "description": "Signal conditions that open a position. At least one side is required.",
+      "properties": {
+        "long": {
+          "anyOf": [
+            {
+              "discriminator": {
+                "mapping": {
+                  "all": "#/$defs/All",
+                  "any": "#/$defs/AnyOf",
+                  "compare": "#/$defs/Compare",
+                  "not": "#/$defs/Not"
+                },
+                "propertyName": "type"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/Compare"
+                },
+                {
+                  "$ref": "#/$defs/All"
+                },
+                {
+                  "$ref": "#/$defs/AnyOf"
+                },
+                {
+                  "$ref": "#/$defs/Not"
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Long"
+        },
+        "short": {
+          "anyOf": [
+            {
+              "discriminator": {
+                "mapping": {
+                  "all": "#/$defs/All",
+                  "any": "#/$defs/AnyOf",
+                  "compare": "#/$defs/Compare",
+                  "not": "#/$defs/Not"
+                },
+                "propertyName": "type"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/Compare"
+                },
+                {
+                  "$ref": "#/$defs/All"
+                },
+                {
+                  "$ref": "#/$defs/AnyOf"
+                },
+                {
+                  "$ref": "#/$defs/Not"
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Short"
+        }
+      },
+      "title": "EntryRules",
+      "type": "object"
+    },
+    "EquityInstrument": {
+      "additionalProperties": false,
+      "description": "A cash-market stock. Futures/options will be added as further ``type`` variants.",
+      "properties": {
+        "type": {
+          "const": "equity",
+          "title": "Type",
+          "type": "string"
+        },
+        "exchange": {
+          "enum": [
+            "NSE",
+            "BSE"
+          ],
+          "title": "Exchange",
+          "type": "string"
+        },
+        "symbol": {
+          "description": "Exchange trading symbol, upper case, e.g. RELIANCE, M&M",
+          "pattern": "^[A-Z0-9][A-Z0-9&\\-_.]{0,29}$",
+          "title": "Symbol",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "exchange",
+        "symbol"
+      ],
+      "title": "EquityInstrument",
+      "type": "object"
+    },
+    "ExitRules": {
+      "additionalProperties": false,
+      "description": "Signal exits per side plus built-in exits. Whichever triggers first closes the trade.",
+      "properties": {
+        "long": {
+          "anyOf": [
+            {
+              "discriminator": {
+                "mapping": {
+                  "all": "#/$defs/All",
+                  "any": "#/$defs/AnyOf",
+                  "compare": "#/$defs/Compare",
+                  "not": "#/$defs/Not"
+                },
+                "propertyName": "type"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/Compare"
+                },
+                {
+                  "$ref": "#/$defs/All"
+                },
+                {
+                  "$ref": "#/$defs/AnyOf"
+                },
+                {
+                  "$ref": "#/$defs/Not"
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Long"
+        },
+        "short": {
+          "anyOf": [
+            {
+              "discriminator": {
+                "mapping": {
+                  "all": "#/$defs/All",
+                  "any": "#/$defs/AnyOf",
+                  "compare": "#/$defs/Compare",
+                  "not": "#/$defs/Not"
+                },
+                "propertyName": "type"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/Compare"
+                },
+                {
+                  "$ref": "#/$defs/All"
+                },
+                {
+                  "$ref": "#/$defs/AnyOf"
+                },
+                {
+                  "$ref": "#/$defs/Not"
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Short"
+        },
+        "stop_loss": {
+          "anyOf": [
+            {
+              "discriminator": {
+                "mapping": {
+                  "atr": "#/$defs/AtrDistance",
+                  "pct": "#/$defs/PctDistance",
+                  "points": "#/$defs/PointsDistance"
+                },
+                "propertyName": "type"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/PctDistance"
+                },
+                {
+                  "$ref": "#/$defs/PointsDistance"
+                },
+                {
+                  "$ref": "#/$defs/AtrDistance"
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Stop Loss"
+        },
+        "target": {
+          "anyOf": [
+            {
+              "discriminator": {
+                "mapping": {
+                  "atr": "#/$defs/AtrDistance",
+                  "pct": "#/$defs/PctDistance",
+                  "points": "#/$defs/PointsDistance",
+                  "risk_reward": "#/$defs/RiskRewardDistance"
+                },
+                "propertyName": "type"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/PctDistance"
+                },
+                {
+                  "$ref": "#/$defs/PointsDistance"
+                },
+                {
+                  "$ref": "#/$defs/AtrDistance"
+                },
+                {
+                  "$ref": "#/$defs/RiskRewardDistance"
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Target"
+        },
+        "trailing_stop": {
+          "anyOf": [
+            {
+              "discriminator": {
+                "mapping": {
+                  "atr": "#/$defs/AtrDistance",
+                  "pct": "#/$defs/PctDistance",
+                  "points": "#/$defs/PointsDistance"
+                },
+                "propertyName": "type"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/PctDistance"
+                },
+                {
+                  "$ref": "#/$defs/PointsDistance"
+                },
+                {
+                  "$ref": "#/$defs/AtrDistance"
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Trailing Stop"
+        },
+        "time_exit": {
+          "anyOf": [
+            {
+              "discriminator": {
+                "mapping": {
+                  "bars": "#/$defs/BarsTimeExit"
+                },
+                "propertyName": "type"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/BarsTimeExit"
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Time Exit"
+        },
+        "square_off_time": {
+          "anyOf": [
+            {
+              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Intraday only: close all open positions at this time (IST, HH:MM)",
+          "title": "Square Off Time"
+        }
+      },
+      "title": "ExitRules",
+      "type": "object"
+    },
+    "FixedCapital": {
+      "additionalProperties": false,
+      "description": "Deploy this much capital (INR) per trade; quantity = floor(amount / entry price).",
+      "properties": {
+        "type": {
+          "const": "fixed_capital",
+          "title": "Type",
+          "type": "string"
+        },
+        "amount": {
+          "exclusiveMinimum": 0,
+          "title": "Amount",
+          "type": "number"
+        }
+      },
+      "required": [
+        "type",
+        "amount"
+      ],
+      "title": "FixedCapital",
+      "type": "object"
+    },
+    "FixedQuantity": {
+      "additionalProperties": false,
+      "description": "Always trade this many shares.",
+      "properties": {
+        "type": {
+          "const": "fixed_quantity",
+          "title": "Type",
+          "type": "string"
+        },
+        "quantity": {
+          "minimum": 1,
+          "title": "Quantity",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "type",
+        "quantity"
+      ],
+      "title": "FixedQuantity",
+      "type": "object"
+    },
+    "MACDOperand": {
+      "additionalProperties": false,
+      "description": "Moving average convergence/divergence",
+      "properties": {
+        "type": {
+          "const": "indicator",
+          "title": "Type",
+          "type": "string"
+        },
+        "ind": {
+          "const": "MACD",
+          "title": "Ind",
+          "type": "string"
+        },
+        "params": {
+          "$ref": "#/$defs/MACDParams"
+        },
+        "source": {
+          "description": "Price series the indicator reads",
+          "enum": [
+            "open",
+            "high",
+            "low",
+            "close",
+            "volume"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "output": {
+          "description": "Which output to use",
+          "enum": [
+            "macd",
+            "signal",
+            "histogram"
+          ],
+          "title": "Output",
+          "type": "string"
+        },
+        "offset": {
+          "default": 0,
+          "description": "Use the value N bars ago",
+          "maximum": 1000,
+          "minimum": 0,
+          "title": "Offset",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "type",
+        "ind",
+        "params",
+        "source",
+        "output"
+      ],
+      "title": "MACDOperand",
+      "type": "object"
+    },
+    "MACDParams": {
+      "additionalProperties": false,
+      "properties": {
+        "fast": {
+          "description": "Fast EMA length",
+          "examples": [
+            12
+          ],
+          "maximum": 500,
+          "minimum": 1,
+          "title": "Fast",
+          "type": "integer"
+        },
+        "slow": {
+          "description": "Slow EMA length",
+          "examples": [
+            26
+          ],
+          "maximum": 500,
+          "minimum": 1,
+          "title": "Slow",
+          "type": "integer"
+        },
+        "signal": {
+          "description": "Signal EMA length",
+          "examples": [
+            9
+          ],
+          "maximum": 500,
+          "minimum": 1,
+          "title": "Signal",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "fast",
+        "slow",
+        "signal"
+      ],
+      "title": "MACDParams",
+      "type": "object"
+    },
+    "Metadata": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "description": {
+          "default": "",
+          "maxLength": 4000,
+          "title": "Description",
+          "type": "string"
+        },
+        "version": {
+          "description": "Strategy revision, bumped on each edit",
+          "minimum": 1,
+          "title": "Version",
+          "type": "integer"
+        },
+        "created_by": {
+          "description": "User id, or 'ai'",
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Created By",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "created_by"
+      ],
+      "title": "Metadata",
+      "type": "object"
+    },
+    "Not": {
+      "additionalProperties": false,
+      "description": "Negates its child condition.",
+      "properties": {
+        "type": {
+          "const": "not",
+          "title": "Type",
+          "type": "string"
+        },
+        "condition": {
+          "discriminator": {
+            "mapping": {
+              "all": "#/$defs/All",
+              "any": "#/$defs/AnyOf",
+              "compare": "#/$defs/Compare",
+              "not": "#/$defs/Not"
+            },
+            "propertyName": "type"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/Compare"
+            },
+            {
+              "$ref": "#/$defs/All"
+            },
+            {
+              "$ref": "#/$defs/AnyOf"
+            },
+            {
+              "$ref": "#/$defs/Not"
+            }
+          ],
+          "title": "Condition"
+        }
+      },
+      "required": [
+        "type",
+        "condition"
+      ],
+      "title": "Not",
+      "type": "object"
+    },
+    "OPENING_RANGEOperand": {
+      "additionalProperties": false,
+      "description": "High/low of the first N minutes of the session; undefined until the range completes",
+      "properties": {
+        "type": {
+          "const": "indicator",
+          "title": "Type",
+          "type": "string"
+        },
+        "ind": {
+          "const": "OPENING_RANGE",
+          "title": "Ind",
+          "type": "string"
+        },
+        "params": {
+          "$ref": "#/$defs/OPENING_RANGEParams"
+        },
+        "output": {
+          "description": "Which output to use",
+          "enum": [
+            "high",
+            "low"
+          ],
+          "title": "Output",
+          "type": "string"
+        },
+        "offset": {
+          "default": 0,
+          "description": "Use the value N bars ago",
+          "maximum": 1000,
+          "minimum": 0,
+          "title": "Offset",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "type",
+        "ind",
+        "params",
+        "output"
+      ],
+      "title": "OPENING_RANGEOperand",
+      "type": "object"
+    },
+    "OPENING_RANGEParams": {
+      "additionalProperties": false,
+      "properties": {
+        "minutes": {
+          "description": "Range length in minutes from 09:15",
+          "examples": [
+            15
+          ],
+          "maximum": 375,
+          "minimum": 1,
+          "title": "Minutes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "minutes"
+      ],
+      "title": "OPENING_RANGEParams",
+      "type": "object"
+    },
+    "PctDistance": {
+      "additionalProperties": false,
+      "description": "Distance as a percentage of the entry price (1.5 means 1.5%).",
+      "properties": {
+        "type": {
+          "const": "pct",
+          "title": "Type",
+          "type": "string"
+        },
+        "percent": {
+          "exclusiveMinimum": 0,
+          "maximum": 100,
+          "title": "Percent",
+          "type": "number"
+        }
+      },
+      "required": [
+        "type",
+        "percent"
+      ],
+      "title": "PctDistance",
+      "type": "object"
+    },
+    "PctSlippage": {
+      "additionalProperties": false,
+      "description": "Fill price moves against the trade by this percentage (0.05 means 0.05%).",
+      "properties": {
+        "type": {
+          "const": "pct",
+          "title": "Type",
+          "type": "string"
+        },
+        "percent": {
+          "maximum": 5,
+          "minimum": 0,
+          "title": "Percent",
+          "type": "number"
+        }
+      },
+      "required": [
+        "type",
+        "percent"
+      ],
+      "title": "PctSlippage",
+      "type": "object"
+    },
+    "PercentEquity": {
+      "additionalProperties": false,
+      "description": "Deploy this percentage of current equity per trade.",
+      "properties": {
+        "type": {
+          "const": "percent_equity",
+          "title": "Type",
+          "type": "string"
+        },
+        "percent": {
+          "exclusiveMinimum": 0,
+          "maximum": 100,
+          "title": "Percent",
+          "type": "number"
+        }
+      },
+      "required": [
+        "type",
+        "percent"
+      ],
+      "title": "PercentEquity",
+      "type": "object"
+    },
+    "PointsDistance": {
+      "additionalProperties": false,
+      "description": "Distance in absolute price points (rupees).",
+      "properties": {
+        "type": {
+          "const": "points",
+          "title": "Type",
+          "type": "string"
+        },
+        "points": {
+          "exclusiveMinimum": 0,
+          "title": "Points",
+          "type": "number"
+        }
+      },
+      "required": [
+        "type",
+        "points"
+      ],
+      "title": "PointsDistance",
+      "type": "object"
+    },
+    "PriceOperand": {
+      "additionalProperties": false,
+      "description": "A raw bar field, e.g. the close N bars ago.",
+      "properties": {
+        "type": {
+          "const": "price",
+          "title": "Type",
+          "type": "string"
+        },
+        "field": {
+          "enum": [
+            "open",
+            "high",
+            "low",
+            "close",
+            "volume"
+          ],
+          "title": "Field",
+          "type": "string"
+        },
+        "offset": {
+          "default": 0,
+          "description": "Use the value N bars ago",
+          "maximum": 1000,
+          "minimum": 0,
+          "title": "Offset",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "type",
+        "field"
+      ],
+      "title": "PriceOperand",
+      "type": "object"
+    },
+    "RSIOperand": {
+      "additionalProperties": false,
+      "description": "Relative strength index (Wilder), 0-100",
+      "properties": {
+        "type": {
+          "const": "indicator",
+          "title": "Type",
+          "type": "string"
+        },
+        "ind": {
+          "const": "RSI",
+          "title": "Ind",
+          "type": "string"
+        },
+        "params": {
+          "$ref": "#/$defs/RSIParams"
+        },
+        "source": {
+          "description": "Price series the indicator reads",
+          "enum": [
+            "open",
+            "high",
+            "low",
+            "close",
+            "volume"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "offset": {
+          "default": 0,
+          "description": "Use the value N bars ago",
+          "maximum": 1000,
+          "minimum": 0,
+          "title": "Offset",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "type",
+        "ind",
+        "params",
+        "source"
+      ],
+      "title": "RSIOperand",
+      "type": "object"
+    },
+    "RSIParams": {
+      "additionalProperties": false,
+      "properties": {
+        "period": {
+          "description": "Lookback length in bars",
+          "examples": [
+            14
+          ],
+          "maximum": 500,
+          "minimum": 1,
+          "title": "Period",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "period"
+      ],
+      "title": "RSIParams",
+      "type": "object"
+    },
+    "RiskPercent": {
+      "additionalProperties": false,
+      "description": "Risk this percentage of equity per trade: quantity = risk amount / stop distance.\n\nRequires ``exit.stop_loss``.",
+      "properties": {
+        "type": {
+          "const": "risk_percent",
+          "title": "Type",
+          "type": "string"
+        },
+        "percent": {
+          "exclusiveMinimum": 0,
+          "maximum": 100,
+          "title": "Percent",
+          "type": "number"
+        }
+      },
+      "required": [
+        "type",
+        "percent"
+      ],
+      "title": "RiskPercent",
+      "type": "object"
+    },
+    "RiskRewardDistance": {
+      "additionalProperties": false,
+      "description": "Target distance as a multiple of the stop-loss distance. Requires a stop_loss.",
+      "properties": {
+        "type": {
+          "const": "risk_reward",
+          "title": "Type",
+          "type": "string"
+        },
+        "ratio": {
+          "exclusiveMinimum": 0,
+          "maximum": 50,
+          "title": "Ratio",
+          "type": "number"
+        }
+      },
+      "required": [
+        "type",
+        "ratio"
+      ],
+      "title": "RiskRewardDistance",
+      "type": "object"
+    },
+    "SMAOperand": {
+      "additionalProperties": false,
+      "description": "Simple moving average",
+      "properties": {
+        "type": {
+          "const": "indicator",
+          "title": "Type",
+          "type": "string"
+        },
+        "ind": {
+          "const": "SMA",
+          "title": "Ind",
+          "type": "string"
+        },
+        "params": {
+          "$ref": "#/$defs/SMAParams"
+        },
+        "source": {
+          "description": "Price series the indicator reads",
+          "enum": [
+            "open",
+            "high",
+            "low",
+            "close",
+            "volume"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "offset": {
+          "default": 0,
+          "description": "Use the value N bars ago",
+          "maximum": 1000,
+          "minimum": 0,
+          "title": "Offset",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "type",
+        "ind",
+        "params",
+        "source"
+      ],
+      "title": "SMAOperand",
+      "type": "object"
+    },
+    "SMAParams": {
+      "additionalProperties": false,
+      "properties": {
+        "period": {
+          "description": "Lookback length in bars",
+          "examples": [
+            20
+          ],
+          "maximum": 500,
+          "minimum": 1,
+          "title": "Period",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "period"
+      ],
+      "title": "SMAParams",
+      "type": "object"
+    },
+    "STOCHOperand": {
+      "additionalProperties": false,
+      "description": "Stochastic oscillator, 0-100",
+      "properties": {
+        "type": {
+          "const": "indicator",
+          "title": "Type",
+          "type": "string"
+        },
+        "ind": {
+          "const": "STOCH",
+          "title": "Ind",
+          "type": "string"
+        },
+        "params": {
+          "$ref": "#/$defs/STOCHParams"
+        },
+        "output": {
+          "description": "Which output to use",
+          "enum": [
+            "k",
+            "d"
+          ],
+          "title": "Output",
+          "type": "string"
+        },
+        "offset": {
+          "default": 0,
+          "description": "Use the value N bars ago",
+          "maximum": 1000,
+          "minimum": 0,
+          "title": "Offset",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "type",
+        "ind",
+        "params",
+        "output"
+      ],
+      "title": "STOCHOperand",
+      "type": "object"
+    },
+    "STOCHParams": {
+      "additionalProperties": false,
+      "properties": {
+        "k_period": {
+          "description": "%K lookback",
+          "examples": [
+            14
+          ],
+          "maximum": 500,
+          "minimum": 1,
+          "title": "K Period",
+          "type": "integer"
+        },
+        "k_smooth": {
+          "description": "%K smoothing",
+          "examples": [
+            3
+          ],
+          "maximum": 500,
+          "minimum": 1,
+          "title": "K Smooth",
+          "type": "integer"
+        },
+        "d_period": {
+          "description": "%D smoothing",
+          "examples": [
+            3
+          ],
+          "maximum": 500,
+          "minimum": 1,
+          "title": "D Period",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "k_period",
+        "k_smooth",
+        "d_period"
+      ],
+      "title": "STOCHParams",
+      "type": "object"
+    },
+    "SUPERTRENDOperand": {
+      "additionalProperties": false,
+      "description": "Supertrend. 'direction' is +1 in an uptrend and -1 in a downtrend",
+      "properties": {
+        "type": {
+          "const": "indicator",
+          "title": "Type",
+          "type": "string"
+        },
+        "ind": {
+          "const": "SUPERTREND",
+          "title": "Ind",
+          "type": "string"
+        },
+        "params": {
+          "$ref": "#/$defs/SUPERTRENDParams"
+        },
+        "output": {
+          "description": "Which output to use",
+          "enum": [
+            "value",
+            "direction"
+          ],
+          "title": "Output",
+          "type": "string"
+        },
+        "offset": {
+          "default": 0,
+          "description": "Use the value N bars ago",
+          "maximum": 1000,
+          "minimum": 0,
+          "title": "Offset",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "type",
+        "ind",
+        "params",
+        "output"
+      ],
+      "title": "SUPERTRENDOperand",
+      "type": "object"
+    },
+    "SUPERTRENDParams": {
+      "additionalProperties": false,
+      "properties": {
+        "period": {
+          "description": "ATR length",
+          "examples": [
+            10
+          ],
+          "maximum": 500,
+          "minimum": 1,
+          "title": "Period",
+          "type": "integer"
+        },
+        "multiplier": {
+          "description": "ATR multiplier",
+          "examples": [
+            3.0
+          ],
+          "maximum": 20.0,
+          "minimum": 0.1,
+          "title": "Multiplier",
+          "type": "number"
+        }
+      },
+      "required": [
+        "period",
+        "multiplier"
+      ],
+      "title": "SUPERTRENDParams",
+      "type": "object"
+    },
+    "Session": {
+      "additionalProperties": false,
+      "description": "Intraday session rules. Only valid with intraday timeframes.",
+      "properties": {
+        "trading_window": {
+          "$ref": "#/$defs/TradingWindow"
+        },
+        "no_new_entries_after": {
+          "anyOf": [
+            {
+              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "No New Entries After"
+        },
+        "max_trades_per_day": {
+          "anyOf": [
+            {
+              "maximum": 1000,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Trades Per Day"
+        }
+      },
+      "title": "Session",
+      "type": "object"
+    },
+    "TicksSlippage": {
+      "additionalProperties": false,
+      "description": "Fill price moves against the trade by N ticks of the instrument's tick size.",
+      "properties": {
+        "type": {
+          "const": "ticks",
+          "title": "Type",
+          "type": "string"
+        },
+        "ticks": {
+          "maximum": 1000,
+          "minimum": 0,
+          "title": "Ticks",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "type",
+        "ticks"
+      ],
+      "title": "TicksSlippage",
+      "type": "object"
+    },
+    "TradingWindow": {
+      "additionalProperties": false,
+      "description": "Bars outside [start, end] are not evaluated for signals.",
+      "properties": {
+        "start": {
+          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+          "title": "Start",
+          "type": "string"
+        },
+        "end": {
+          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+          "title": "End",
+          "type": "string"
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "title": "TradingWindow",
+      "type": "object"
+    },
+    "Universe": {
+      "additionalProperties": false,
+      "properties": {
+        "instruments": {
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "equity": "#/$defs/EquityInstrument"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/EquityInstrument"
+              }
+            ]
+          },
+          "maxItems": 200,
+          "minItems": 1,
+          "title": "Instruments",
+          "type": "array"
+        },
+        "segment": {
+          "enum": [
+            "equity_intraday",
+            "equity_delivery"
+          ],
+          "title": "Segment",
+          "type": "string"
+        }
+      },
+      "required": [
+        "instruments",
+        "segment"
+      ],
+      "title": "Universe",
+      "type": "object"
+    },
+    "VWAPOperand": {
+      "additionalProperties": false,
+      "description": "Volume-weighted average price, reset each session",
+      "properties": {
+        "type": {
+          "const": "indicator",
+          "title": "Type",
+          "type": "string"
+        },
+        "ind": {
+          "const": "VWAP",
+          "title": "Ind",
+          "type": "string"
+        },
+        "params": {
+          "$ref": "#/$defs/VWAPParams"
+        },
+        "offset": {
+          "default": 0,
+          "description": "Use the value N bars ago",
+          "maximum": 1000,
+          "minimum": 0,
+          "title": "Offset",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "type",
+        "ind",
+        "params"
+      ],
+      "title": "VWAPOperand",
+      "type": "object"
+    },
+    "VWAPParams": {
+      "additionalProperties": false,
+      "properties": {},
+      "title": "VWAPParams",
+      "type": "object"
+    },
+    "WMAOperand": {
+      "additionalProperties": false,
+      "description": "Weighted moving average",
+      "properties": {
+        "type": {
+          "const": "indicator",
+          "title": "Type",
+          "type": "string"
+        },
+        "ind": {
+          "const": "WMA",
+          "title": "Ind",
+          "type": "string"
+        },
+        "params": {
+          "$ref": "#/$defs/WMAParams"
+        },
+        "source": {
+          "description": "Price series the indicator reads",
+          "enum": [
+            "open",
+            "high",
+            "low",
+            "close",
+            "volume"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "offset": {
+          "default": 0,
+          "description": "Use the value N bars ago",
+          "maximum": 1000,
+          "minimum": 0,
+          "title": "Offset",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "type",
+        "ind",
+        "params",
+        "source"
+      ],
+      "title": "WMAOperand",
+      "type": "object"
+    },
+    "WMAParams": {
+      "additionalProperties": false,
+      "properties": {
+        "period": {
+          "description": "Lookback length in bars",
+          "examples": [
+            20
+          ],
+          "maximum": 500,
+          "minimum": 1,
+          "title": "Period",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "period"
+      ],
+      "title": "WMAParams",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "A complete, self-contained backtestable strategy.",
+  "properties": {
+    "spec_version": {
+      "const": "1.0",
+      "description": "Version of this spec format",
+      "title": "Spec Version",
+      "type": "string"
+    },
+    "metadata": {
+      "$ref": "#/$defs/Metadata"
+    },
+    "universe": {
+      "$ref": "#/$defs/Universe"
+    },
+    "timeframe": {
+      "enum": [
+        "1m",
+        "3m",
+        "5m",
+        "15m",
+        "30m",
+        "1h",
+        "1d"
+      ],
+      "title": "Timeframe",
+      "type": "string"
+    },
+    "entry": {
+      "$ref": "#/$defs/EntryRules"
+    },
+    "exit": {
+      "$ref": "#/$defs/ExitRules"
+    },
+    "sizing": {
+      "discriminator": {
+        "mapping": {
+          "fixed_capital": "#/$defs/FixedCapital",
+          "fixed_quantity": "#/$defs/FixedQuantity",
+          "percent_equity": "#/$defs/PercentEquity",
+          "risk_percent": "#/$defs/RiskPercent"
+        },
+        "propertyName": "type"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/FixedQuantity"
+        },
+        {
+          "$ref": "#/$defs/FixedCapital"
+        },
+        {
+          "$ref": "#/$defs/PercentEquity"
+        },
+        {
+          "$ref": "#/$defs/RiskPercent"
+        }
+      ],
+      "title": "Sizing"
+    },
+    "session": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Session"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Intraday session rules; not allowed with the 1d timeframe"
+    },
+    "backtest": {
+      "$ref": "#/$defs/BacktestSettings"
+    }
+  },
+  "required": [
+    "spec_version",
+    "metadata",
+    "universe",
+    "timeframe",
+    "entry",
+    "exit",
+    "sizing",
+    "backtest"
+  ],
+  "title": "StrategySpec",
+  "type": "object",
+  "x-indicator-registry": {
+    "SMA": {
+      "description": "Simple moving average",
+      "params": {
+        "period": {
+          "type": "int",
+          "default": 20,
+          "min": 1,
+          "max": 500
+        }
+      },
+      "outputs": [],
+      "uses_source": true,
+      "intraday_only": false
+    },
+    "EMA": {
+      "description": "Exponential moving average",
+      "params": {
+        "period": {
+          "type": "int",
+          "default": 20,
+          "min": 1,
+          "max": 500
+        }
+      },
+      "outputs": [],
+      "uses_source": true,
+      "intraday_only": false
+    },
+    "WMA": {
+      "description": "Weighted moving average",
+      "params": {
+        "period": {
+          "type": "int",
+          "default": 20,
+          "min": 1,
+          "max": 500
+        }
+      },
+      "outputs": [],
+      "uses_source": true,
+      "intraday_only": false
+    },
+    "RSI": {
+      "description": "Relative strength index (Wilder), 0-100",
+      "params": {
+        "period": {
+          "type": "int",
+          "default": 14,
+          "min": 1,
+          "max": 500
+        }
+      },
+      "outputs": [],
+      "uses_source": true,
+      "intraday_only": false
+    },
+    "MACD": {
+      "description": "Moving average convergence/divergence",
+      "params": {
+        "fast": {
+          "type": "int",
+          "default": 12,
+          "min": 1,
+          "max": 500
+        },
+        "slow": {
+          "type": "int",
+          "default": 26,
+          "min": 1,
+          "max": 500
+        },
+        "signal": {
+          "type": "int",
+          "default": 9,
+          "min": 1,
+          "max": 500
+        }
+      },
+      "outputs": [
+        "macd",
+        "signal",
+        "histogram"
+      ],
+      "uses_source": true,
+      "intraday_only": false
+    },
+    "BBANDS": {
+      "description": "Bollinger Bands",
+      "params": {
+        "period": {
+          "type": "int",
+          "default": 20,
+          "min": 1,
+          "max": 500
+        },
+        "std_dev": {
+          "type": "float",
+          "default": 2.0,
+          "min": 0.1,
+          "max": 10.0
+        }
+      },
+      "outputs": [
+        "upper",
+        "middle",
+        "lower"
+      ],
+      "uses_source": true,
+      "intraday_only": false
+    },
+    "ATR": {
+      "description": "Average true range (Wilder)",
+      "params": {
+        "period": {
+          "type": "int",
+          "default": 14,
+          "min": 1,
+          "max": 500
+        }
+      },
+      "outputs": [],
+      "uses_source": false,
+      "intraday_only": false
+    },
+    "SUPERTREND": {
+      "description": "Supertrend. 'direction' is +1 in an uptrend and -1 in a downtrend",
+      "params": {
+        "period": {
+          "type": "int",
+          "default": 10,
+          "min": 1,
+          "max": 500
+        },
+        "multiplier": {
+          "type": "float",
+          "default": 3.0,
+          "min": 0.1,
+          "max": 20.0
+        }
+      },
+      "outputs": [
+        "value",
+        "direction"
+      ],
+      "uses_source": false,
+      "intraday_only": false
+    },
+    "STOCH": {
+      "description": "Stochastic oscillator, 0-100",
+      "params": {
+        "k_period": {
+          "type": "int",
+          "default": 14,
+          "min": 1,
+          "max": 500
+        },
+        "k_smooth": {
+          "type": "int",
+          "default": 3,
+          "min": 1,
+          "max": 500
+        },
+        "d_period": {
+          "type": "int",
+          "default": 3,
+          "min": 1,
+          "max": 500
+        }
+      },
+      "outputs": [
+        "k",
+        "d"
+      ],
+      "uses_source": false,
+      "intraday_only": false
+    },
+    "ADX": {
+      "description": "Average directional index, 0-100",
+      "params": {
+        "period": {
+          "type": "int",
+          "default": 14,
+          "min": 1,
+          "max": 500
+        }
+      },
+      "outputs": [],
+      "uses_source": false,
+      "intraday_only": false
+    },
+    "VWAP": {
+      "description": "Volume-weighted average price, reset each session",
+      "params": {},
+      "outputs": [],
+      "uses_source": false,
+      "intraday_only": true
+    },
+    "OPENING_RANGE": {
+      "description": "High/low of the first N minutes of the session; undefined until the range completes",
+      "params": {
+        "minutes": {
+          "type": "int",
+          "default": 15,
+          "min": 1,
+          "max": 375
+        }
+      },
+      "outputs": [
+        "high",
+        "low"
+      ],
+      "uses_source": false,
+      "intraday_only": true
+    }
+  }
+}

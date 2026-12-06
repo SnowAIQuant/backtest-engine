@@ -1,0 +1,70 @@
+{
+  "spec_version": "1.0",
+  "metadata": {
+    "name": "Bollinger Band breakout with volume",
+    "description": "Buy a close above the upper band on above-average volume; exit at the middle band. ATR stop, 2R target.",
+    "version": 1,
+    "created_by": "examples"
+  },
+  "universe": {
+    "instruments": [
+      { "type": "equity", "exchange": "NSE", "symbol": "TATAMOTORS" },
+      { "type": "equity", "exchange": "NSE", "symbol": "M&M" }
+    ],
+    "segment": "equity_delivery"
+  },
+  "timeframe": "1h",
+  "entry": {
+    "long": {
+      "type": "all",
+      "conditions": [
+        {
+          "type": "compare",
+          "left": { "type": "price", "field": "close" },
+          "op": "crosses_above",
+          "right": {
+            "type": "indicator",
+            "ind": "BBANDS",
+            "params": { "period": 20, "std_dev": 2.0 },
+            "source": "close",
+            "output": "upper"
+          }
+        },
+        {
+          "type": "compare",
+          "left": { "type": "price", "field": "volume" },
+          "op": "gt",
+          "right": { "type": "indicator", "ind": "SMA", "params": { "period": 20 }, "source": "volume" }
+        }
+      ]
+    }
+  },
+  "exit": {
+    "long": {
+      "type": "compare",
+      "left": { "type": "price", "field": "close" },
+      "op": "lt",
+      "right": {
+        "type": "indicator",
+        "ind": "BBANDS",
+        "params": { "period": 20, "std_dev": 2.0 },
+        "source": "close",
+        "output": "middle"
+      }
+    },
+    "stop_loss": { "type": "atr", "multiple": 2, "period": 14 },
+    "target": { "type": "risk_reward", "ratio": 2 }
+  },
+  "sizing": { "type": "risk_percent", "percent": 1 },
+  "session": {
+    "trading_window": { "start": "09:15", "end": "15:30" },
+    "no_new_entries_after": "14:30"
+  },
+  "backtest": {
+    "start_date": "2022-01-01",
+    "end_date": "2024-12-31",
+    "initial_capital": 1000000,
+    "slippage": { "type": "pct", "percent": 0.05 },
+    "charges_profile": "zerodha_equity"
+  }
+}

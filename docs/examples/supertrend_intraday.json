@@ -1,0 +1,78 @@
+{
+  "spec_version": "1.0",
+  "metadata": {
+    "name": "Supertrend intraday long/short",
+    "description": "Trade Supertrend(10, 3) flips on 5-minute bars, both directions, squared off at 15:15.",
+    "version": 1,
+    "created_by": "examples"
+  },
+  "universe": {
+    "instruments": [{ "type": "equity", "exchange": "NSE", "symbol": "SBIN" }],
+    "segment": "equity_intraday"
+  },
+  "timeframe": "5m",
+  "entry": {
+    "long": {
+      "type": "compare",
+      "left": { "type": "price", "field": "close" },
+      "op": "crosses_above",
+      "right": {
+        "type": "indicator",
+        "ind": "SUPERTREND",
+        "params": { "period": 10, "multiplier": 3.0 },
+        "output": "value"
+      }
+    },
+    "short": {
+      "type": "compare",
+      "left": { "type": "price", "field": "close" },
+      "op": "crosses_below",
+      "right": {
+        "type": "indicator",
+        "ind": "SUPERTREND",
+        "params": { "period": 10, "multiplier": 3.0 },
+        "output": "value"
+      }
+    }
+  },
+  "exit": {
+    "long": {
+      "type": "compare",
+      "left": {
+        "type": "indicator",
+        "ind": "SUPERTREND",
+        "params": { "period": 10, "multiplier": 3.0 },
+        "output": "direction"
+      },
+      "op": "eq",
+      "right": { "type": "constant", "value": -1 }
+    },
+    "short": {
+      "type": "compare",
+      "left": {
+        "type": "indicator",
+        "ind": "SUPERTREND",
+        "params": { "period": 10, "multiplier": 3.0 },
+        "output": "direction"
+      },
+      "op": "eq",
+      "right": { "type": "constant", "value": 1 }
+    },
+    "stop_loss": { "type": "pct", "percent": 1 },
+    "trailing_stop": { "type": "pct", "percent": 0.75 },
+    "square_off_time": "15:15"
+  },
+  "sizing": { "type": "fixed_quantity", "quantity": 100 },
+  "session": {
+    "trading_window": { "start": "09:30", "end": "15:15" },
+    "no_new_entries_after": "14:45",
+    "max_trades_per_day": 4
+  },
+  "backtest": {
+    "start_date": "2024-01-01",
+    "end_date": "2024-06-30",
+    "initial_capital": 300000,
+    "slippage": { "type": "ticks", "ticks": 1 },
+    "charges_profile": "zerodha_intraday"
+  }
+}

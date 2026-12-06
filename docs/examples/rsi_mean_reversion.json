@@ -1,0 +1,61 @@
+{
+  "spec_version": "1.0",
+  "metadata": {
+    "name": "RSI(2) mean reversion above 200 SMA",
+    "description": "Buy short-term oversold dips in a long-term uptrend; sell on a bounce or after 10 days.",
+    "version": 1,
+    "created_by": "examples"
+  },
+  "universe": {
+    "instruments": [{ "type": "equity", "exchange": "NSE", "symbol": "HDFCBANK" }],
+    "segment": "equity_delivery"
+  },
+  "timeframe": "1d",
+  "entry": {
+    "long": {
+      "type": "all",
+      "conditions": [
+        {
+          "type": "compare",
+          "left": { "type": "price", "field": "close" },
+          "op": "gt",
+          "right": { "type": "indicator", "ind": "SMA", "params": { "period": 200 }, "source": "close" }
+        },
+        {
+          "type": "compare",
+          "left": { "type": "indicator", "ind": "RSI", "params": { "period": 2 }, "source": "close" },
+          "op": "lt",
+          "right": { "type": "constant", "value": 10 }
+        }
+      ]
+    }
+  },
+  "exit": {
+    "long": {
+      "type": "any",
+      "conditions": [
+        {
+          "type": "compare",
+          "left": { "type": "indicator", "ind": "RSI", "params": { "period": 2 }, "source": "close" },
+          "op": "gt",
+          "right": { "type": "constant", "value": 70 }
+        },
+        {
+          "type": "compare",
+          "left": { "type": "price", "field": "close" },
+          "op": "gt",
+          "right": { "type": "price", "field": "high", "offset": 1 }
+        }
+      ]
+    },
+    "time_exit": { "type": "bars", "bars": 10 }
+  },
+  "sizing": { "type": "fixed_capital", "amount": 200000 },
+  "backtest": {
+    "start_date": "2015-01-01",
+    "end_date": "2024-12-31",
+    "initial_capital": 500000,
+    "slippage": { "type": "ticks", "ticks": 2 },
+    "charges_profile": "zerodha_equity"
+  }
+}
