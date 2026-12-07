@@ -4,7 +4,7 @@
   "$defs": {
     "ADXOperand": {
       "additionalProperties": false,
-      "description": "Average directional index, 0-100",
+      "description": "Average directional index (Wilder) with the +DI/-DI lines, 0-100",
       "properties": {
         "type": {
           "const": "indicator",
@@ -19,6 +19,16 @@
         "params": {
           "$ref": "#/$defs/ADXParams"
         },
+        "output": {
+          "description": "Which output to use",
+          "enum": [
+            "adx",
+            "plus_di",
+            "minus_di"
+          ],
+          "title": "Output",
+          "type": "string"
+        },
         "offset": {
           "default": 0,
           "description": "Use the value N bars ago",
@@ -31,7 +41,8 @@
       "required": [
         "type",
         "ind",
-        "params"
+        "params",
+        "output"
       ],
       "title": "ADXOperand",
       "type": "object"
@@ -236,7 +247,7 @@
     },
     "BBANDSOperand": {
       "additionalProperties": false,
-      "description": "Bollinger Bands",
+      "description": "Bollinger Bands (population standard deviation)",
       "properties": {
         "type": {
           "const": "indicator",
@@ -419,9 +430,14 @@
                     "ADX": "#/$defs/ADXOperand",
                     "ATR": "#/$defs/ATROperand",
                     "BBANDS": "#/$defs/BBANDSOperand",
+                    "DONCHIAN": "#/$defs/DONCHIANOperand",
                     "EMA": "#/$defs/EMAOperand",
+                    "HIGHEST": "#/$defs/HIGHESTOperand",
+                    "LOWEST": "#/$defs/LOWESTOperand",
                     "MACD": "#/$defs/MACDOperand",
+                    "OBV": "#/$defs/OBVOperand",
                     "OPENING_RANGE": "#/$defs/OPENING_RANGEOperand",
+                    "PCT_CHANGE": "#/$defs/PCT_CHANGEOperand",
                     "RSI": "#/$defs/RSIOperand",
                     "SMA": "#/$defs/SMAOperand",
                     "STOCH": "#/$defs/STOCHOperand",
@@ -454,16 +470,31 @@
                     "$ref": "#/$defs/ATROperand"
                   },
                   {
-                    "$ref": "#/$defs/SUPERTRENDOperand"
+                    "$ref": "#/$defs/ADXOperand"
                   },
                   {
                     "$ref": "#/$defs/STOCHOperand"
                   },
                   {
-                    "$ref": "#/$defs/ADXOperand"
+                    "$ref": "#/$defs/VWAPOperand"
                   },
                   {
-                    "$ref": "#/$defs/VWAPOperand"
+                    "$ref": "#/$defs/SUPERTRENDOperand"
+                  },
+                  {
+                    "$ref": "#/$defs/DONCHIANOperand"
+                  },
+                  {
+                    "$ref": "#/$defs/OBVOperand"
+                  },
+                  {
+                    "$ref": "#/$defs/HIGHESTOperand"
+                  },
+                  {
+                    "$ref": "#/$defs/LOWESTOperand"
+                  },
+                  {
+                    "$ref": "#/$defs/PCT_CHANGEOperand"
                   },
                   {
                     "$ref": "#/$defs/OPENING_RANGEOperand"
@@ -487,9 +518,14 @@
                   "ADX": "#/$defs/ADXOperand",
                   "ATR": "#/$defs/ATROperand",
                   "BBANDS": "#/$defs/BBANDSOperand",
+                  "DONCHIAN": "#/$defs/DONCHIANOperand",
                   "EMA": "#/$defs/EMAOperand",
+                  "HIGHEST": "#/$defs/HIGHESTOperand",
+                  "LOWEST": "#/$defs/LOWESTOperand",
                   "MACD": "#/$defs/MACDOperand",
+                  "OBV": "#/$defs/OBVOperand",
                   "OPENING_RANGE": "#/$defs/OPENING_RANGEOperand",
+                  "PCT_CHANGE": "#/$defs/PCT_CHANGEOperand",
                   "RSI": "#/$defs/RSIOperand",
                   "SMA": "#/$defs/SMAOperand",
                   "STOCH": "#/$defs/STOCHOperand",
@@ -522,16 +558,31 @@
                   "$ref": "#/$defs/ATROperand"
                 },
                 {
-                  "$ref": "#/$defs/SUPERTRENDOperand"
+                  "$ref": "#/$defs/ADXOperand"
                 },
                 {
                   "$ref": "#/$defs/STOCHOperand"
                 },
                 {
-                  "$ref": "#/$defs/ADXOperand"
+                  "$ref": "#/$defs/VWAPOperand"
                 },
                 {
-                  "$ref": "#/$defs/VWAPOperand"
+                  "$ref": "#/$defs/SUPERTRENDOperand"
+                },
+                {
+                  "$ref": "#/$defs/DONCHIANOperand"
+                },
+                {
+                  "$ref": "#/$defs/OBVOperand"
+                },
+                {
+                  "$ref": "#/$defs/HIGHESTOperand"
+                },
+                {
+                  "$ref": "#/$defs/LOWESTOperand"
+                },
+                {
+                  "$ref": "#/$defs/PCT_CHANGEOperand"
                 },
                 {
                   "$ref": "#/$defs/OPENING_RANGEOperand"
@@ -564,9 +615,14 @@
                     "ADX": "#/$defs/ADXOperand",
                     "ATR": "#/$defs/ATROperand",
                     "BBANDS": "#/$defs/BBANDSOperand",
+                    "DONCHIAN": "#/$defs/DONCHIANOperand",
                     "EMA": "#/$defs/EMAOperand",
+                    "HIGHEST": "#/$defs/HIGHESTOperand",
+                    "LOWEST": "#/$defs/LOWESTOperand",
                     "MACD": "#/$defs/MACDOperand",
+                    "OBV": "#/$defs/OBVOperand",
                     "OPENING_RANGE": "#/$defs/OPENING_RANGEOperand",
+                    "PCT_CHANGE": "#/$defs/PCT_CHANGEOperand",
                     "RSI": "#/$defs/RSIOperand",
                     "SMA": "#/$defs/SMAOperand",
                     "STOCH": "#/$defs/STOCHOperand",
@@ -599,16 +655,31 @@
                     "$ref": "#/$defs/ATROperand"
                   },
                   {
-                    "$ref": "#/$defs/SUPERTRENDOperand"
+                    "$ref": "#/$defs/ADXOperand"
                   },
                   {
                     "$ref": "#/$defs/STOCHOperand"
                   },
                   {
-                    "$ref": "#/$defs/ADXOperand"
+                    "$ref": "#/$defs/VWAPOperand"
                   },
                   {
-                    "$ref": "#/$defs/VWAPOperand"
+                    "$ref": "#/$defs/SUPERTRENDOperand"
+                  },
+                  {
+                    "$ref": "#/$defs/DONCHIANOperand"
+                  },
+                  {
+                    "$ref": "#/$defs/OBVOperand"
+                  },
+                  {
+                    "$ref": "#/$defs/HIGHESTOperand"
+                  },
+                  {
+                    "$ref": "#/$defs/LOWESTOperand"
+                  },
+                  {
+                    "$ref": "#/$defs/PCT_CHANGEOperand"
                   },
                   {
                     "$ref": "#/$defs/OPENING_RANGEOperand"
@@ -632,9 +703,14 @@
                   "ADX": "#/$defs/ADXOperand",
                   "ATR": "#/$defs/ATROperand",
                   "BBANDS": "#/$defs/BBANDSOperand",
+                  "DONCHIAN": "#/$defs/DONCHIANOperand",
                   "EMA": "#/$defs/EMAOperand",
+                  "HIGHEST": "#/$defs/HIGHESTOperand",
+                  "LOWEST": "#/$defs/LOWESTOperand",
                   "MACD": "#/$defs/MACDOperand",
+                  "OBV": "#/$defs/OBVOperand",
                   "OPENING_RANGE": "#/$defs/OPENING_RANGEOperand",
+                  "PCT_CHANGE": "#/$defs/PCT_CHANGEOperand",
                   "RSI": "#/$defs/RSIOperand",
                   "SMA": "#/$defs/SMAOperand",
                   "STOCH": "#/$defs/STOCHOperand",
@@ -667,16 +743,31 @@
                   "$ref": "#/$defs/ATROperand"
                 },
                 {
-                  "$ref": "#/$defs/SUPERTRENDOperand"
+                  "$ref": "#/$defs/ADXOperand"
                 },
                 {
                   "$ref": "#/$defs/STOCHOperand"
                 },
                 {
-                  "$ref": "#/$defs/ADXOperand"
+                  "$ref": "#/$defs/VWAPOperand"
                 },
                 {
-                  "$ref": "#/$defs/VWAPOperand"
+                  "$ref": "#/$defs/SUPERTRENDOperand"
+                },
+                {
+                  "$ref": "#/$defs/DONCHIANOperand"
+                },
+                {
+                  "$ref": "#/$defs/OBVOperand"
+                },
+                {
+                  "$ref": "#/$defs/HIGHESTOperand"
+                },
+                {
+                  "$ref": "#/$defs/LOWESTOperand"
+                },
+                {
+                  "$ref": "#/$defs/PCT_CHANGEOperand"
                 },
                 {
                   "$ref": "#/$defs/OPENING_RANGEOperand"
@@ -717,9 +808,74 @@
       "title": "ConstantOperand",
       "type": "object"
     },
+    "DONCHIANOperand": {
+      "additionalProperties": false,
+      "description": "Donchian channel: highest high / lowest low over `period` bars, and their midpoint",
+      "properties": {
+        "type": {
+          "const": "indicator",
+          "title": "Type",
+          "type": "string"
+        },
+        "ind": {
+          "const": "DONCHIAN",
+          "title": "Ind",
+          "type": "string"
+        },
+        "params": {
+          "$ref": "#/$defs/DONCHIANParams"
+        },
+        "output": {
+          "description": "Which output to use",
+          "enum": [
+            "upper",
+            "middle",
+            "lower"
+          ],
+          "title": "Output",
+          "type": "string"
+        },
+        "offset": {
+          "default": 0,
+          "description": "Use the value N bars ago",
+          "maximum": 1000,
+          "minimum": 0,
+          "title": "Offset",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "type",
+        "ind",
+        "params",
+        "output"
+      ],
+      "title": "DONCHIANOperand",
+      "type": "object"
+    },
+    "DONCHIANParams": {
+      "additionalProperties": false,
+      "properties": {
+        "period": {
+          "description": "Lookback length in bars",
+          "examples": [
+            20
+          ],
+          "maximum": 500,
+          "minimum": 1,
+          "title": "Period",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "period"
+      ],
+      "title": "DONCHIANParams",
+      "type": "object"
+    },
     "EMAOperand": {
       "additionalProperties": false,
-      "description": "Exponential moving average",
+      "description": "Exponential moving average, seeded with the SMA of the first `period` values",
       "properties": {
         "type": {
           "const": "indicator",
@@ -1142,9 +1298,143 @@
       "title": "FixedQuantity",
       "type": "object"
     },
+    "HIGHESTOperand": {
+      "additionalProperties": false,
+      "description": "Highest value of `source` over the last `period` bars",
+      "properties": {
+        "type": {
+          "const": "indicator",
+          "title": "Type",
+          "type": "string"
+        },
+        "ind": {
+          "const": "HIGHEST",
+          "title": "Ind",
+          "type": "string"
+        },
+        "params": {
+          "$ref": "#/$defs/HIGHESTParams"
+        },
+        "source": {
+          "description": "Price series the indicator reads",
+          "enum": [
+            "open",
+            "high",
+            "low",
+            "close",
+            "volume"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "offset": {
+          "default": 0,
+          "description": "Use the value N bars ago",
+          "maximum": 1000,
+          "minimum": 0,
+          "title": "Offset",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "type",
+        "ind",
+        "params",
+        "source"
+      ],
+      "title": "HIGHESTOperand",
+      "type": "object"
+    },
+    "HIGHESTParams": {
+      "additionalProperties": false,
+      "properties": {
+        "period": {
+          "description": "Lookback length in bars",
+          "examples": [
+            20
+          ],
+          "maximum": 500,
+          "minimum": 1,
+          "title": "Period",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "period"
+      ],
+      "title": "HIGHESTParams",
+      "type": "object"
+    },
+    "LOWESTOperand": {
+      "additionalProperties": false,
+      "description": "Lowest value of `source` over the last `period` bars",
+      "properties": {
+        "type": {
+          "const": "indicator",
+          "title": "Type",
+          "type": "string"
+        },
+        "ind": {
+          "const": "LOWEST",
+          "title": "Ind",
+          "type": "string"
+        },
+        "params": {
+          "$ref": "#/$defs/LOWESTParams"
+        },
+        "source": {
+          "description": "Price series the indicator reads",
+          "enum": [
+            "open",
+            "high",
+            "low",
+            "close",
+            "volume"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "offset": {
+          "default": 0,
+          "description": "Use the value N bars ago",
+          "maximum": 1000,
+          "minimum": 0,
+          "title": "Offset",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "type",
+        "ind",
+        "params",
+        "source"
+      ],
+      "title": "LOWESTOperand",
+      "type": "object"
+    },
+    "LOWESTParams": {
+      "additionalProperties": false,
+      "properties": {
+        "period": {
+          "description": "Lookback length in bars",
+          "examples": [
+            20
+          ],
+          "maximum": 500,
+          "minimum": 1,
+          "title": "Period",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "period"
+      ],
+      "title": "LOWESTParams",
+      "type": "object"
+    },
     "MACDOperand": {
       "additionalProperties": false,
-      "description": "Moving average convergence/divergence",
+      "description": "Moving average convergence/divergence (TA-Lib alignment)",
       "properties": {
         "type": {
           "const": "indicator",
@@ -1322,6 +1612,46 @@
       "title": "Not",
       "type": "object"
     },
+    "OBVOperand": {
+      "additionalProperties": false,
+      "description": "On-balance volume (starts at the first bar's volume)",
+      "properties": {
+        "type": {
+          "const": "indicator",
+          "title": "Type",
+          "type": "string"
+        },
+        "ind": {
+          "const": "OBV",
+          "title": "Ind",
+          "type": "string"
+        },
+        "params": {
+          "$ref": "#/$defs/OBVParams"
+        },
+        "offset": {
+          "default": 0,
+          "description": "Use the value N bars ago",
+          "maximum": 1000,
+          "minimum": 0,
+          "title": "Offset",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "type",
+        "ind",
+        "params"
+      ],
+      "title": "OBVOperand",
+      "type": "object"
+    },
+    "OBVParams": {
+      "additionalProperties": false,
+      "properties": {},
+      "title": "OBVParams",
+      "type": "object"
+    },
     "OPENING_RANGEOperand": {
       "additionalProperties": false,
       "description": "High/low of the first N minutes of the session; undefined until the range completes",
@@ -1384,6 +1714,73 @@
         "minutes"
       ],
       "title": "OPENING_RANGEParams",
+      "type": "object"
+    },
+    "PCT_CHANGEOperand": {
+      "additionalProperties": false,
+      "description": "Percent change of `source` over `period` bars (5 means +5%)",
+      "properties": {
+        "type": {
+          "const": "indicator",
+          "title": "Type",
+          "type": "string"
+        },
+        "ind": {
+          "const": "PCT_CHANGE",
+          "title": "Ind",
+          "type": "string"
+        },
+        "params": {
+          "$ref": "#/$defs/PCT_CHANGEParams"
+        },
+        "source": {
+          "description": "Price series the indicator reads",
+          "enum": [
+            "open",
+            "high",
+            "low",
+            "close",
+            "volume"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "offset": {
+          "default": 0,
+          "description": "Use the value N bars ago",
+          "maximum": 1000,
+          "minimum": 0,
+          "title": "Offset",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "type",
+        "ind",
+        "params",
+        "source"
+      ],
+      "title": "PCT_CHANGEOperand",
+      "type": "object"
+    },
+    "PCT_CHANGEParams": {
+      "additionalProperties": false,
+      "properties": {
+        "period": {
+          "description": "Bars to look back",
+          "examples": [
+            1
+          ],
+          "maximum": 500,
+          "minimum": 1,
+          "title": "Period",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "period"
+      ],
+      "title": "PCT_CHANGEParams",
       "type": "object"
     },
     "PctDistance": {
@@ -1695,7 +2092,7 @@
     },
     "STOCHOperand": {
       "additionalProperties": false,
-      "description": "Stochastic oscillator, 0-100",
+      "description": "Stochastic oscillator (slow %K and %D), 0-100",
       "properties": {
         "type": {
           "const": "indicator",
@@ -1977,7 +2374,7 @@
     },
     "VWAPOperand": {
       "additionalProperties": false,
-      "description": "Volume-weighted average price, reset each session",
+      "description": "Volume-weighted average price of typical price (H+L+C)/3, reset each session",
       "properties": {
         "type": {
           "const": "indicator",
@@ -2017,7 +2414,7 @@
     },
     "WMAOperand": {
       "additionalProperties": false,
-      "description": "Weighted moving average",
+      "description": "Linearly weighted moving average",
       "properties": {
         "type": {
           "const": "indicator",
@@ -2184,10 +2581,11 @@
       },
       "outputs": [],
       "uses_source": true,
-      "intraday_only": false
+      "intraday_only": false,
+      "warmup_bars": "period"
     },
     "EMA": {
-      "description": "Exponential moving average",
+      "description": "Exponential moving average, seeded with the SMA of the first `period` values",
       "params": {
         "period": {
           "type": "int",
@@ -2198,10 +2596,11 @@
       },
       "outputs": [],
       "uses_source": true,
-      "intraday_only": false
+      "intraday_only": false,
+      "warmup_bars": "period"
     },
     "WMA": {
-      "description": "Weighted moving average",
+      "description": "Linearly weighted moving average",
       "params": {
         "period": {
           "type": "int",
@@ -2212,7 +2611,8 @@
       },
       "outputs": [],
       "uses_source": true,
-      "intraday_only": false
+      "intraday_only": false,
+      "warmup_bars": "period"
     },
     "RSI": {
       "description": "Relative strength index (Wilder), 0-100",
@@ -2226,10 +2626,11 @@
       },
       "outputs": [],
       "uses_source": true,
-      "intraday_only": false
+      "intraday_only": false,
+      "warmup_bars": "period + 1"
     },
     "MACD": {
-      "description": "Moving average convergence/divergence",
+      "description": "Moving average convergence/divergence (TA-Lib alignment)",
       "params": {
         "fast": {
           "type": "int",
@@ -2256,10 +2657,11 @@
         "histogram"
       ],
       "uses_source": true,
-      "intraday_only": false
+      "intraday_only": false,
+      "warmup_bars": "slow + signal - 1"
     },
     "BBANDS": {
-      "description": "Bollinger Bands",
+      "description": "Bollinger Bands (population standard deviation)",
       "params": {
         "period": {
           "type": "int",
@@ -2280,7 +2682,8 @@
         "lower"
       ],
       "uses_source": true,
-      "intraday_only": false
+      "intraday_only": false,
+      "warmup_bars": "period"
     },
     "ATR": {
       "description": "Average true range (Wilder)",
@@ -2294,33 +2697,30 @@
       },
       "outputs": [],
       "uses_source": false,
-      "intraday_only": false
+      "intraday_only": false,
+      "warmup_bars": "period + 1"
     },
-    "SUPERTREND": {
-      "description": "Supertrend. 'direction' is +1 in an uptrend and -1 in a downtrend",
+    "ADX": {
+      "description": "Average directional index (Wilder) with the +DI/-DI lines, 0-100",
       "params": {
         "period": {
           "type": "int",
-          "default": 10,
+          "default": 14,
           "min": 1,
           "max": 500
-        },
-        "multiplier": {
-          "type": "float",
-          "default": 3.0,
-          "min": 0.1,
-          "max": 20.0
         }
       },
       "outputs": [
-        "value",
-        "direction"
+        "adx",
+        "plus_di",
+        "minus_di"
       ],
       "uses_source": false,
-      "intraday_only": false
+      "intraday_only": false,
+      "warmup_bars": "2 * period"
     },
     "STOCH": {
-      "description": "Stochastic oscillator, 0-100",
+      "description": "Stochastic oscillator (slow %K and %D), 0-100",
       "params": {
         "k_period": {
           "type": "int",
@@ -2346,28 +2746,112 @@
         "d"
       ],
       "uses_source": false,
-      "intraday_only": false
+      "intraday_only": false,
+      "warmup_bars": "k_period + k_smooth + d_period - 2"
     },
-    "ADX": {
-      "description": "Average directional index, 0-100",
+    "VWAP": {
+      "description": "Volume-weighted average price of typical price (H+L+C)/3, reset each session",
+      "params": {},
+      "outputs": [],
+      "uses_source": false,
+      "intraday_only": true,
+      "warmup_bars": "1"
+    },
+    "SUPERTREND": {
+      "description": "Supertrend. 'direction' is +1 in an uptrend and -1 in a downtrend",
       "params": {
         "period": {
           "type": "int",
-          "default": 14,
+          "default": 10,
+          "min": 1,
+          "max": 500
+        },
+        "multiplier": {
+          "type": "float",
+          "default": 3.0,
+          "min": 0.1,
+          "max": 20.0
+        }
+      },
+      "outputs": [
+        "value",
+        "direction"
+      ],
+      "uses_source": false,
+      "intraday_only": false,
+      "warmup_bars": "period + 1"
+    },
+    "DONCHIAN": {
+      "description": "Donchian channel: highest high / lowest low over `period` bars, and their midpoint",
+      "params": {
+        "period": {
+          "type": "int",
+          "default": 20,
+          "min": 1,
+          "max": 500
+        }
+      },
+      "outputs": [
+        "upper",
+        "middle",
+        "lower"
+      ],
+      "uses_source": false,
+      "intraday_only": false,
+      "warmup_bars": "period"
+    },
+    "OBV": {
+      "description": "On-balance volume (starts at the first bar's volume)",
+      "params": {},
+      "outputs": [],
+      "uses_source": false,
+      "intraday_only": false,
+      "warmup_bars": "1"
+    },
+    "HIGHEST": {
+      "description": "Highest value of `source` over the last `period` bars",
+      "params": {
+        "period": {
+          "type": "int",
+          "default": 20,
           "min": 1,
           "max": 500
         }
       },
       "outputs": [],
-      "uses_source": false,
-      "intraday_only": false
+      "uses_source": true,
+      "intraday_only": false,
+      "warmup_bars": "period"
     },
-    "VWAP": {
-      "description": "Volume-weighted average price, reset each session",
-      "params": {},
+    "LOWEST": {
+      "description": "Lowest value of `source` over the last `period` bars",
+      "params": {
+        "period": {
+          "type": "int",
+          "default": 20,
+          "min": 1,
+          "max": 500
+        }
+      },
       "outputs": [],
-      "uses_source": false,
-      "intraday_only": true
+      "uses_source": true,
+      "intraday_only": false,
+      "warmup_bars": "period"
+    },
+    "PCT_CHANGE": {
+      "description": "Percent change of `source` over `period` bars (5 means +5%)",
+      "params": {
+        "period": {
+          "type": "int",
+          "default": 1,
+          "min": 1,
+          "max": 500
+        }
+      },
+      "outputs": [],
+      "uses_source": true,
+      "intraday_only": false,
+      "warmup_bars": "period + 1"
     },
     "OPENING_RANGE": {
       "description": "High/low of the first N minutes of the session; undefined until the range completes",
@@ -2384,7 +2868,8 @@
         "low"
       ],
       "uses_source": false,
-      "intraday_only": true
+      "intraday_only": true,
+      "warmup_bars": "1"
     }
   }
 }

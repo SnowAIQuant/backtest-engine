@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import datetime as dt
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from pathlib import Path
 
 import pandas as pd
@@ -24,7 +24,7 @@ def ist(text: str) -> pd.Timestamp:
     return pd.Timestamp(text, tz=IST).tz_convert("UTC")
 
 
-def make_bars(rows: list[tuple[str, float, float, float, float, float]]) -> pd.DataFrame:
+def make_bars(rows: Sequence[tuple[str, float, float, float, float, float]]) -> pd.DataFrame:
     """Rows of (IST time, open, high, low, close, volume) -> a normalised bar frame."""
     return pd.DataFrame(
         {

@@ -82,20 +82,28 @@ bars ≤ *t* (no look-ahead).
 the others. `output` is **required** for multi-output indicators and **forbidden** for the
 others.
 
-| `ind` | params (default) | `source` | `output` | Notes |
-|---|---|---|---|---|
-| `SMA`, `EMA`, `WMA` | `period` (20) | yes | – | |
-| `RSI` | `period` (14) | yes | – | 0–100 |
-| `MACD` | `fast` (12), `slow` (26), `signal` (9) | yes | `macd`, `signal`, `histogram` | `fast < slow` |
-| `BBANDS` | `period` (20), `std_dev` (2.0) | yes | `upper`, `middle`, `lower` | |
-| `ATR` | `period` (14) | no | – | |
-| `SUPERTREND` | `period` (10), `multiplier` (3.0) | no | `value`, `direction` | direction is +1 or -1 |
-| `STOCH` | `k_period` (14), `k_smooth` (3), `d_period` (3) | no | `k`, `d` | 0–100 |
-| `ADX` | `period` (14) | no | – | 0–100 |
-| `VWAP` | none (`"params": {}`) | no | – | intraday only; resets each session |
-| `OPENING_RANGE` | `minutes` (15) | no | `high`, `low` | intraday only; `minutes` must be a multiple of the timeframe; undefined until the range completes |
+| `ind` | params (default) | `source` | `output` | warm-up (bars) | Notes |
+|---|---|---|---|---|---|
+| `SMA`, `EMA`, `WMA` | `period` (20) | yes | – | period | EMA is seeded with the SMA of the first `period` values |
+| `RSI` | `period` (14) | yes | – | period + 1 | Wilder; 0–100 |
+| `MACD` | `fast` (12), `slow` (26), `signal` (9) | yes | `macd`, `signal`, `histogram` | slow + signal − 1 | `fast < slow`; TA-Lib alignment |
+| `BBANDS` | `period` (20), `std_dev` (2.0) | yes | `upper`, `middle`, `lower` | period | population std dev |
+| `ATR` | `period` (14) | no | – | period + 1 | Wilder |
+| `ADX` | `period` (14) | no | `adx`, `plus_di`, `minus_di` | 2 × period | Wilder; 0–100 |
+| `STOCH` | `k_period` (14), `k_smooth` (3), `d_period` (3) | no | `k`, `d` | k_period + k_smooth + d_period − 2 | 0–100; undefined over a flat range |
+| `SUPERTREND` | `period` (10), `multiplier` (3.0) | no | `value`, `direction` | period + 1 | direction is +1 or −1 |
+| `DONCHIAN` | `period` (20) | no | `upper`, `middle`, `lower` | period | highest high / lowest low |
+| `OBV` | none | no | – | 1 | starts at the first bar's volume |
+| `HIGHEST`, `LOWEST` | `period` (20) | yes | – | period | rolling max / min, including the current bar |
+| `PCT_CHANGE` | `period` (1) | yes | – | period + 1 | percent: 5 means +5% |
+| `VWAP` | none (`"params": {}`) | no | – | per session | intraday only; resets each session; undefined while volume is 0 (indices) |
+| `OPENING_RANGE` | `minutes` (15) | no | `high`, `low` | per session | intraday only; `minutes` must be a multiple of the timeframe; available from the close of the range's last bar |
 
-Periods are integers from 1 to 500. The full bounds are in the schema's `x-indicator-registry`.
+Periods are integers from 1 to 500. The full bounds and warm-up formulas are in the schema's
+`x-indicator-registry`. Until an indicator has warmed up, or when its value is undefined, it is
+NaN, and any condition using it is *unknown*. Unknown propagates through `all`/`any`/`not`, and
+a rule only fires when it is definitely true, so `not (RSI < 30)` does not fire during warm-up.
+Implementations: `backend/app/indicators/` (see [indicators.md](indicators.md)).
 To add an indicator, add an `IndicatorDef` in `app/spec/indicators.py`. The operand model and
 the schema are generated from it.
 

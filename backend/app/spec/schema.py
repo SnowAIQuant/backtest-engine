@@ -25,6 +25,7 @@ def indicator_registry() -> dict[str, Any]:
             "outputs": list(d.outputs),
             "uses_source": d.uses_source,
             "intraday_only": d.intraday_only,
+            "warmup_bars": d.warmup,
         }
         for name, d in INDICATORS.items()
     }

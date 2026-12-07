@@ -10,6 +10,7 @@ Parameters are always explicit in a spec: the registry ``default`` is a UI/LLM s
 not something filled in silently.
 """
 
+import ast
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Annotated, Any, ClassVar, Literal, Union
@@ -40,6 +41,35 @@ class IndicatorDef:
     intraday_only: bool = False
     check: Callable[[Mapping[str, Any]], None] | None = field(default=None, compare=False)
     """Cross-parameter check; raise ValueError with a clear message on failure."""
+    warmup: str = "1"
+    """Bars needed before every output has a value, as an expression over the params
+    (e.g. ``"2 * period"``). Before that, outputs are NaN and conditions on them are false.
+    Session-based indicators (VWAP, OPENING_RANGE) restart every session."""
+
+    def warmup_bars(self, params: Mapping[str, Any]) -> int:
+        return int(_eval_arithmetic(self.warmup, params))
+
+
+def _eval_arithmetic(expr: str, names: Mapping[str, Any]) -> float:
+    """Evaluate +, -, * over integers and parameter names (no eval())."""
+
+    def walk(node: ast.AST) -> float:
+        if isinstance(node, ast.Expression):
+            return walk(node.body)
+        if isinstance(node, ast.Constant) and isinstance(node.value, int | float):
+            return float(node.value)
+        if isinstance(node, ast.Name) and node.id in names:
+            return float(names[node.id])
+        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add | ast.Sub | ast.Mult):
+            left, right = walk(node.left), walk(node.right)
+            if isinstance(node.op, ast.Add):
+                return left + right
+            if isinstance(node.op, ast.Sub):
+                return left - right
+            return left * right
+        raise ValueError(f"unsupported warm-up expression: {expr!r}")
+
+    return walk(ast.parse(expr, mode="eval"))
 
 
 def _period(default: int, description: str = "Lookback length in bars") -> ParamDef:
@@ -52,13 +82,25 @@ def _macd_check(p: Mapping[str, Any]) -> None:
 
 
 _DEFS: tuple[IndicatorDef, ...] = (
-    IndicatorDef("SMA", "Simple moving average", {"period": _period(20)}),
-    IndicatorDef("EMA", "Exponential moving average", {"period": _period(20)}),
-    IndicatorDef("WMA", "Weighted moving average", {"period": _period(20)}),
-    IndicatorDef("RSI", "Relative strength index (Wilder), 0-100", {"period": _period(14)}),
+    IndicatorDef("SMA", "Simple moving average", {"period": _period(20)}, warmup="period"),
+    IndicatorDef(
+        "EMA",
+        "Exponential moving average, seeded with the SMA of the first `period` values",
+        {"period": _period(20)},
+        warmup="period",
+    ),
+    IndicatorDef(
+        "WMA", "Linearly weighted moving average", {"period": _period(20)}, warmup="period"
+    ),
+    IndicatorDef(
+        "RSI",
+        "Relative strength index (Wilder), 0-100",
+        {"period": _period(14)},
+        warmup="period + 1",
+    ),
     IndicatorDef(
         "MACD",
-        "Moving average convergence/divergence",
+        "Moving average convergence/divergence (TA-Lib alignment)",
         {
             "fast": _period(12, "Fast EMA length"),
             "slow": _period(26, "Slow EMA length"),
@@ -66,17 +108,52 @@ _DEFS: tuple[IndicatorDef, ...] = (
         },
         outputs=("macd", "signal", "histogram"),
         check=_macd_check,
+        warmup="slow + signal - 1",
     ),
     IndicatorDef(
         "BBANDS",
-        "Bollinger Bands",
+        "Bollinger Bands (population standard deviation)",
         {
             "period": _period(20),
             "std_dev": ParamDef(float, 2.0, 0.1, 10.0, "Band width in standard deviations"),
         },
         outputs=("upper", "middle", "lower"),
+        warmup="period",
     ),
-    IndicatorDef("ATR", "Average true range (Wilder)", {"period": _period(14)}, uses_source=False),
+    IndicatorDef(
+        "ATR",
+        "Average true range (Wilder)",
+        {"period": _period(14)},
+        uses_source=False,
+        warmup="period + 1",
+    ),
+    IndicatorDef(
+        "ADX",
+        "Average directional index (Wilder) with the +DI/-DI lines, 0-100",
+        {"period": _period(14)},
+        outputs=("adx", "plus_di", "minus_di"),
+        uses_source=False,
+        warmup="2 * period",
+    ),
+    IndicatorDef(
+        "STOCH",
+        "Stochastic oscillator (slow %K and %D), 0-100",
+        {
+            "k_period": _period(14, "%K lookback"),
+            "k_smooth": _period(3, "%K smoothing"),
+            "d_period": _period(3, "%D smoothing"),
+        },
+        outputs=("k", "d"),
+        uses_source=False,
+        warmup="k_period + k_smooth + d_period - 2",
+    ),
+    IndicatorDef(
+        "VWAP",
+        "Volume-weighted average price of typical price (H+L+C)/3, reset each session",
+        {},
+        uses_source=False,
+        intraday_only=True,
+    ),
     IndicatorDef(
         "SUPERTREND",
         "Supertrend. 'direction' is +1 in an uptrend and -1 in a downtrend",
@@ -86,27 +163,36 @@ _DEFS: tuple[IndicatorDef, ...] = (
         },
         outputs=("value", "direction"),
         uses_source=False,
+        warmup="period + 1",
     ),
     IndicatorDef(
-        "STOCH",
-        "Stochastic oscillator, 0-100",
-        {
-            "k_period": _period(14, "%K lookback"),
-            "k_smooth": _period(3, "%K smoothing"),
-            "d_period": _period(3, "%D smoothing"),
-        },
-        outputs=("k", "d"),
+        "DONCHIAN",
+        "Donchian channel: highest high / lowest low over `period` bars, and their midpoint",
+        {"period": _period(20)},
+        outputs=("upper", "middle", "lower"),
         uses_source=False,
+        warmup="period",
     ),
     IndicatorDef(
-        "ADX", "Average directional index, 0-100", {"period": _period(14)}, uses_source=False
+        "OBV", "On-balance volume (starts at the first bar's volume)", {}, uses_source=False
     ),
     IndicatorDef(
-        "VWAP",
-        "Volume-weighted average price, reset each session",
-        {},
-        uses_source=False,
-        intraday_only=True,
+        "HIGHEST",
+        "Highest value of `source` over the last `period` bars",
+        {"period": _period(20)},
+        warmup="period",
+    ),
+    IndicatorDef(
+        "LOWEST",
+        "Lowest value of `source` over the last `period` bars",
+        {"period": _period(20)},
+        warmup="period",
+    ),
+    IndicatorDef(
+        "PCT_CHANGE",
+        "Percent change of `source` over `period` bars (5 means +5%)",
+        {"period": _period(1, "Bars to look back")},
+        warmup="period + 1",
     ),
     IndicatorDef(
         "OPENING_RANGE",
