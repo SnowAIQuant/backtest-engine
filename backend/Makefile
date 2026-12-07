@@ -1,4 +1,4 @@
-.PHONY: install lint format typecheck test dev worker migrate schema ingest-sample data-report calendar
+.PHONY: install lint format typecheck test dev worker migrate schema ingest-sample data-report calendar openapi
 
 install:
 	uv sync
@@ -28,6 +28,9 @@ migrate:
 
 schema:
 	uv run python -m app.spec.schema
+
+openapi:
+	uv run python -m app.api.openapi
 
 SAMPLE_SYMBOLS := ^NSEI RELIANCE.NS HDFCBANK.NS ICICIBANK.NS INFY.NS TCS.NS
 SAMPLE_START ?= 2016-12-06

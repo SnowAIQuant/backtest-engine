@@ -1,0 +1,132 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
+import { api, call, type Run } from "@/lib/api/client";
+
+const ACTIVE = new Set(["queued", "running"]);
+export const isActive = (run: Pick<Run, "status">) => ACTIVE.has(run.status);
+
+export const keys = {
+  strategies: ["strategies"] as const,
+  strategy: (id: number) => ["strategies", id] as const,
+  versions: (id: number) => ["strategies", id, "versions"] as const,
+  version: (id: number, v: number) => ["strategies", id, "versions", v] as const,
+  backtests: (strategyId?: number) => ["backtests", { strategyId }] as const,
+  backtest: (id: number) => ["backtest", id] as const,
+  results: (id: number) => ["backtest", id, "results"] as const,
+  prices: (id: number, instrument: string) => ["backtest", id, "prices", instrument] as const,
+  me: ["me"] as const,
+};
+
+export function useMe() {
+  return useQuery({ queryKey: keys.me, queryFn: () => call(api.GET("/auth/me")) });
+}
+
+export function useStrategies() {
+  return useQuery({ queryKey: keys.strategies, queryFn: () => call(api.GET("/strategies")) });
+}
+
+export function useStrategy(id: number) {
+  return useQuery({
+    queryKey: keys.strategy(id),
+    queryFn: () =>
+      call(api.GET("/strategies/{strategy_id}", { params: { path: { strategy_id: id } } })),
+  });
+}
+
+export function useVersions(id: number) {
+  return useQuery({
+    queryKey: keys.versions(id),
+    queryFn: () =>
+      call(
+        api.GET("/strategies/{strategy_id}/versions", { params: { path: { strategy_id: id } } }),
+      ),
+  });
+}
+
+export function useVersion(id: number, version: number | null) {
+  return useQuery({
+    queryKey: keys.version(id, version ?? 0),
+    enabled: version !== null,
+    queryFn: () =>
+      call(
+        api.GET("/strategies/{strategy_id}/versions/{version}", {
+          params: { path: { strategy_id: id, version: version ?? 0 } },
+        }),
+      ),
+  });
+}
+
+/** Runs, polling every 1.5 s while any is queued or running. */
+export function useBacktests(strategyId?: number) {
+  return useQuery({
+    queryKey: keys.backtests(strategyId),
+    queryFn: () =>
+      call(api.GET("/backtests", { params: { query: { strategy_id: strategyId, limit: 100 } } })),
+    refetchInterval: (q) => (q.state.data?.some(isActive) ? 1500 : false),
+  });
+}
+
+/** One run, polling every second until it finishes. */
+export function useBacktest(id: number) {
+  const client = useQueryClient();
+  return useQuery({
+    queryKey: keys.backtest(id),
+    queryFn: async () => {
+      const run = await call(api.GET("/backtests/{run_id}", { params: { path: { run_id: id } } }));
+      if (!isActive(run)) void client.invalidateQueries({ queryKey: ["backtests"] });
+      return run;
+    },
+    refetchInterval: (q) => (q.state.data && !isActive(q.state.data) ? false : 1000),
+  });
+}
+
+export function useResults(id: number, enabled: boolean) {
+  return useQuery({
+    queryKey: keys.results(id),
+    enabled,
+    staleTime: Infinity, // results never change
+    queryFn: () =>
+      call(api.GET("/backtests/{run_id}/results", { params: { path: { run_id: id } } })),
+  });
+}
+
+export function usePrices(id: number, instrument: string | null) {
+  return useQuery({
+    queryKey: keys.prices(id, instrument ?? ""),
+    enabled: instrument !== null,
+    staleTime: Infinity,
+    queryFn: () =>
+      call(
+        api.GET("/backtests/{run_id}/prices", {
+          params: { path: { run_id: id }, query: { instrument: instrument ?? "" } },
+        }),
+      ),
+  });
+}
+
+export function useStartBacktest() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: {
+      strategy_id: number;
+      version?: number;
+      fill_mode: "next_open" | "signal_close";
+      benchmark: string | null;
+    }) => call(api.POST("/backtests", { body })),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["backtests"] }),
+  });
+}
+
+export function useDeleteStrategy() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) =>
+      call(api.DELETE("/strategies/{strategy_id}", { params: { path: { strategy_id: id } } })),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: keys.strategies });
+      void client.invalidateQueries({ queryKey: ["backtests"] });
+    },
+  });
+}

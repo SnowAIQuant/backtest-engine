@@ -33,7 +33,7 @@ class BacktestSettings(SpecModel):
     initial_capital: float = Field(gt=0, description="INR")
     slippage: Slippage
     charges_profile: Annotated[str, StringConstraints(pattern=r"^[a-z0-9_]{1,64}$")] = Field(
-        description="Name of a charges profile in the fees config, e.g. 'zerodha_equity'"
+        description="Name of a charges profile in the fees config, e.g. 'zerodha_equity_delivery'"
     )
 
     @model_validator(mode="after")

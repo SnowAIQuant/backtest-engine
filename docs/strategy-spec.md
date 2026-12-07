@@ -42,7 +42,7 @@ data = dump_strategy(spec)                  # exactly the fields that were given
   "sizing":    { "type": "risk_percent", "percent": 1 },
   "session":   { "trading_window": {…}, "no_new_entries_after": "14:45", "max_trades_per_day": 3 },
   "backtest":  { "start_date": "…", "end_date": "…", "initial_capital": 500000,
-                 "slippage": {…}, "charges_profile": "zerodha_intraday" }
+                 "slippage": {…}, "charges_profile": "zerodha_equity_intraday" }
 }
 ```
 
@@ -192,7 +192,7 @@ a time (no pyramiding). Entry signals are ignored while a position is open.
   "end_date": "2024-12-31",
   "initial_capital": 500000,
   "slippage": { "type": "pct", "percent": 0.03 },
-  "charges_profile": "zerodha_intraday"
+  "charges_profile": "zerodha_equity_intraday"
 }
 ```
 

@@ -13,7 +13,7 @@ There is **no user-written code**. The engine only executes validated specs.
 
 | Path | Contents |
 |---|---|
-| `backend/` | Python 3.12, uv, FastAPI. `app/{api,spec,data,indicators,engine,metrics,ai,workers,core}`, Alembic migrations, tests. `make install/lint/typecheck/test/dev/worker/migrate` |
+| `backend/` | Python 3.12, uv, FastAPI. `app/{api,spec,data,indicators,engine,metrics,store,ai,workers,core}`, Alembic migrations, tests. `make install/lint/typecheck/test/dev/worker/migrate` |
 | `frontend/` | Next.js (App Router, TS, Tailwind, shadcn/ui, ESLint, Prettier). Note: Next.js 16 — read `frontend/AGENTS.md` and `node_modules/next/dist/docs/` before writing Next code |
 | `docs/` | Design docs |
 | `docker-compose.yml` | db (TimescaleDB / Postgres 16), redis, api, worker (Celery), web. Config from `.env` (see `.env.example`) |
@@ -27,6 +27,11 @@ There is **no user-written code**. The engine only executes validated specs.
 - Spec changes: regenerate the schema with `make schema` (a test fails if `docs/strategy-spec.schema.json` is stale); indicators are added only via the registry in `app/spec/indicators.py`.
 - Market data: timestamps are UTC bar-open times (daily bar = 09:15 IST); `ohlcv` stores raw prices, adjust on read (`load_bars(adjusted=True)`); the engine reads bars only through `DataHandler`. DB tests use a separate `<db>_test` database and skip if Postgres is down.
 - Indicators: every registry entry needs a vectorized fn + `Incremental` class (tests enforce equality); NaN = warming up/undefined; conditions on NaN are *unknown* (Kleene logic, `app/engine/logic.py`) and never fire.
+- Compiler: specs run only via `compile_strategy(spec).new_state()` (one state per instrument); operands must share a unit (`app/engine/units.py` — add a unit for every new indicator).
+- Engine: fills default to next bar open (`signal_close` only as a labelled option); same-bar stop+target = stop; gaps fill at the open; trailing uses completed bars only; no leverage. Charge rates live only in `app/core/charges.yaml` (placeholders until verified). Any engine change must keep `tests/engine/test_lookahead.py` passing.
+- Metrics: fractions not percent; computed on daily (IST) equity with the initial capital prepended; 252 days/year; risk-free rate only from settings (`RISK_FREE_RATE`); trade stats on net P&L.
+- API: users only see their own rows (404 for others'); saving a strategy appends a `strategy_versions` row, never updates one; the server sets `metadata.version`/`created_by`; runs go through `app/workers/jobs.execute_run` and always end `succeeded` or `failed` with a readable error; limits live in settings.
+- Frontend: Node isn't installed on the host; run npm via `docker run ... node:24-alpine` (see `docs/frontend.md`). Regenerate the API client after any API change. Chart colors only from the `--viz-*` tokens.
 - Keep modules small and typed; run ruff + mypy + pytest (and frontend lint/build) before declaring a step done.
 
 ## Progress
@@ -37,3 +42,8 @@ There is **no user-written code**. The engine only executes validated specs.
 - [x] Step 2 — Strategy spec (`backend/app/spec/`, `docs/strategy-spec.md`, schema + 5 examples in `docs/`) — awaiting user review
 - [x] Step 3 — Market data layer (`backend/app/data/`, `docs/data.md`): tables + hypertable, NSE calendar, yfinance/CSV sources, adjustment, resampling, DataHandler, quality report; sample daily data for NIFTY50 + 5 stocks ingested
 - [x] Step 4 — Indicator library (`backend/app/indicators/`, `docs/indicators.md`): 17 indicators, vectorized + incremental (tested equal), registry warm-ups, TA-Lib-validated; three-valued condition logic in `app/engine/logic.py`
+- [x] Step 5 — Strategy compiler (`backend/app/engine/compiler.py`, `evaluator.py`, `units.py`; `docs/compiler.md`): deduped indicators, buffer depths, overall warm-up, unit/constant checks at compile time, bar-by-bar evaluator
+- [x] Step 6 — Event-driven backtest engine (`backend/app/engine/backtest.py` + portfolio/risk/execution/charges; `app/core/charges.yaml`; `docs/engine.md`; CLI `python -m app.engine.run spec.json`): next-open fills, intrabar stops (stop-first on ties, gaps fill at open), square-off, lots, charges, look-ahead tests
+- [x] Step 7 — Metrics (`backend/app/metrics/`, `docs/metrics.md`): returns/CAGR/vol/Sharpe/Sortino/Calmar on daily equity, drawdowns, trade stats, time in market, NIFTY 50 benchmark with alpha/beta, monthly/yearly tables; `RISK_FREE_RATE` setting (default 6.5%); CLI prints them
+- [x] Step 8 — API + async jobs (`app/api/`, `app/store/`, `app/workers/jobs.py`, migration 0003, `docs/api.md`): JWT email/password auth, strategy CRUD with immutable versions, `/strategies/validate` (path + message), `/spec/schema`, `/indicators`, `/instruments`, Celery backtests with progress, results (JSONB metrics + gzip JSON blobs), events, prices; limits (date range, bars, concurrency, timeout, lost jobs); real-worker test
+- [x] Step 9 — Frontend foundation (`frontend/`, `docs/frontend.md`): login/signup, sidebar shell (Strategies, Backtests, Learn, Settings), typed client from OpenAPI (`make openapi` → `npm run gen:api`) via TanStack Query, strategies list/new (paste/upload JSON + validate)/detail (versions, edit, run), backtests list with polling status badges, results page (stat cards, equity vs benchmark + drawdown, price chart with trade markers, monthly heatmap, all metrics, sortable/filterable trades with CSV), light/dark mode, responsive

@@ -372,7 +372,7 @@
           "title": "Slippage"
         },
         "charges_profile": {
-          "description": "Name of a charges profile in the fees config, e.g. 'zerodha_equity'",
+          "description": "Name of a charges profile in the fees config, e.g. 'zerodha_equity_delivery'",
           "pattern": "^[a-z0-9_]{1,64}$",
           "title": "Charges Profile",
           "type": "string"

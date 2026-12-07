@@ -73,6 +73,6 @@
     "end_date": "2024-06-30",
     "initial_capital": 300000,
     "slippage": { "type": "ticks", "ticks": 1 },
-    "charges_profile": "zerodha_intraday"
+    "charges_profile": "zerodha_equity_intraday"
   }
 }

@@ -10,14 +10,10 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
-from alembic.config import Config
-from sqlalchemy import Engine, create_engine, text
-from sqlalchemy.engine import make_url
-from sqlalchemy.exc import IntegrityError, OperationalError
+from sqlalchemy import Engine, text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
-from alembic import command
-from app.core.config import get_settings
 from app.data.ingest import ingest
 from app.data.models import Ohlcv
 from app.data.report import build_reports
@@ -33,32 +29,14 @@ from app.data.sources.base import FetchRequest
 from app.data.sources.csv_source import CsvSource
 from app.data.types import CorporateAction, InstrumentInfo
 from tests.data.conftest import FIXTURES, flat_bars, ist
+from tests.dbutil import test_database_engine
 
 BACKEND = Path(__file__).resolve().parents[2]
 
 
 @pytest.fixture(scope="module")
 def engine() -> Iterator[Engine]:
-    url = make_url(get_settings().database_url)
-    test_url = url.set(database=f"{url.database}_test")
-    try:
-        admin = create_engine(url, isolation_level="AUTOCOMMIT")
-        with admin.connect() as conn:
-            exists = conn.scalar(
-                text("SELECT 1 FROM pg_database WHERE datname = :n"), {"n": test_url.database}
-            )
-            if not exists:
-                conn.execute(text(f'CREATE DATABASE "{test_url.database}"'))
-        admin.dispose()
-    except OperationalError as exc:
-        pytest.skip(f"Postgres not reachable: {exc.orig}")
-    cfg = Config(str(BACKEND / "alembic.ini"))
-    cfg.set_main_option("script_location", str(BACKEND / "alembic"))
-    cfg.set_main_option(
-        "sqlalchemy.url", test_url.render_as_string(hide_password=False).replace("%", "%%")
-    )
-    command.upgrade(cfg, "head")
-    eng = create_engine(test_url)
+    eng = test_database_engine()
     yield eng
     eng.dispose()
 

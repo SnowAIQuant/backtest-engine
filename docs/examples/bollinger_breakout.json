@@ -65,6 +65,6 @@
     "end_date": "2024-12-31",
     "initial_capital": 1000000,
     "slippage": { "type": "pct", "percent": 0.05 },
-    "charges_profile": "zerodha_equity"
+    "charges_profile": "zerodha_equity_delivery"
   }
 }

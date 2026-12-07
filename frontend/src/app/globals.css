@@ -7,7 +7,7 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
+  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
@@ -127,4 +127,55 @@
   html {
     @apply font-sans;
   }
+}
+
+/* ---- Data-viz roles (validated: series 1/2 pass CVD + normal-vision checks in both modes;
+   light series-2 is < 3:1 on white, so charts carry a legend and direct series labels). ---- */
+:root {
+  --viz-series-1: #257de0; /* strategy */
+  --viz-series-2: #f47230; /* benchmark */
+  --viz-up: #257de0; /* diverging positive pole (blue) */
+  --viz-down: #ec4647; /* diverging negative pole (red) */
+  --viz-mid: #efefef; /* diverging neutral midpoint */
+  --viz-grid: #e7e7e7;
+  --viz-axis: #c2c2c2;
+  --viz-text-1: #191919;
+  --viz-text-2: #666666;
+  --viz-gain-text: #006c10;
+  --viz-loss-text: #c92f30;
+  /* diverging steps, near-zero -> strong */
+  --viz-pos-1: #cce3fd;
+  --viz-pos-2: #9dc8f7;
+  --viz-pos-3: #6aabf1;
+  --viz-pos-4: #2370cd;
+  --viz-neg-1: #fddede;
+  --viz-neg-2: #f9b1b1;
+  --viz-neg-3: #f37d7e;
+  --viz-neg-4: #c92f30;
+}
+
+.dark {
+  --viz-series-1: #338ced;
+  --viz-series-2: #e76624;
+  --viz-up: #338ced;
+  --viz-down: #eb6263;
+  --viz-mid: #383838;
+  --viz-grid: #303030;
+  --viz-axis: #474747;
+  --viz-text-1: #efefef;
+  --viz-text-2: #9c9c9c;
+  --viz-gain-text: #53c556;
+  --viz-loss-text: #f08283;
+  --viz-pos-1: #1e3550;
+  --viz-pos-2: #1b4f8a;
+  --viz-pos-3: #1f68bd;
+  --viz-pos-4: #338ced;
+  --viz-neg-1: #4a2627;
+  --viz-neg-2: #7a2c2d;
+  --viz-neg-3: #ad3536;
+  --viz-neg-4: #eb6263;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
 }

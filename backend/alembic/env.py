@@ -8,6 +8,7 @@ from alembic import context
 from app.core.config import get_settings
 from app.core.db import Base
 from app.data import models as _models  # noqa: F401  (register tables on Base.metadata)
+from app.store import models as _store_models  # noqa: F401
 
 config = context.config
 # Callers (e.g. tests) may set sqlalchemy.url themselves; otherwise use app settings.

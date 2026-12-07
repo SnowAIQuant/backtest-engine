@@ -17,6 +17,10 @@ dependencies = [
     "numpy>=2.5.5",
     "yfinance>=1.8.0",
     "tzdata>=2026.6",
+    "pyyaml>=6.0.4",
+    "pyjwt>=2.15.1",
+    "bcrypt>=5.1.0",
+    "email-validator>=2.2",
 ]
 
 [dependency-groups]
@@ -29,6 +33,7 @@ dev = [
     "celery-types>=0.22",
     "pandas-stubs>=3.1.2.261202",
     "ta-lib>=0.8.4",
+    "types-pyyaml>=6.0.12.20261206",
 ]
 
 [build-system]

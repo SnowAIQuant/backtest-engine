@@ -1,0 +1,130 @@
+# API
+
+FastAPI app: `backend/app/main.py`, routers in `backend/app/api/`. Interactive docs are at
+`http://localhost:8000/docs`; the OpenAPI schema at `/openapi.json` generates the frontend client.
+
+## Auth
+
+Email + password. Passwords are hashed with bcrypt; logins return a **JWT** (HS256, 24 h) to
+send as `Authorization: Bearer <token>`. Everything except `/health`, `/auth/*`,
+`/spec/schema`, `/indicators` and `/instruments` needs a token. Users only ever see their own
+strategies and backtests: someone else's id answers 404, not 403.
+
+`JWT_SECRET` must be set outside development (the API refuses to start otherwise).
+
+| Endpoint | |
+|---|---|
+| `POST /auth/signup` `{email, password}` | 201 → `{access_token, user}`; 409 if the email exists. Password 8–72 bytes. |
+| `POST /auth/login` | → `{access_token, user}`; 401 on a wrong email or password |
+| `GET /auth/me` | the signed-in user |
+
+## Strategies
+
+| Endpoint | |
+|---|---|
+| `GET /strategies` | your strategies, most recently saved first |
+| `POST /strategies` `{spec}` | create; version 1 |
+| `GET /strategies/{id}` | with the latest spec |
+| `PUT /strategies/{id}` `{spec}` | **save = a new version** (unless the spec is unchanged) |
+| `DELETE /strategies/{id}` | deletes its versions and backtests too |
+| `GET /strategies/{id}/versions`, `GET …/versions/{n}` | history; versions are immutable |
+| `POST /strategies/validate` `{spec}` | check without saving |
+
+- The server sets `metadata.version` (the version number) and `metadata.created_by`
+  (`user-<id>`).
+- Strategy name and description are copied from `metadata`.
+- An invalid spec is rejected with 422 and the same shape as `/validate`.
+
+**Validation** covers four things, and each problem has a JSON path into the spec:
+- the schema;
+- the compiler rules (units, constants, …);
+- that the charges profile exists;
+- that every instrument has market data.
+
+```json
+{ "valid": false,
+  "errors":   [ { "path": ["entry","long","conditions",0], "location": "entry.long.conditions[0]",
+                  "message": "cannot compare a volume with a price" } ],
+  "warnings": [ { "path": ["backtest","charges_profile"], "location": "backtest.charges_profile",
+                  "message": "profile 'zerodha_equity_intraday' is for equity_intraday, …" } ] }
+```
+
+## Reference data (no login)
+
+| Endpoint | |
+|---|---|
+| `GET /spec/schema` | JSON Schema of the spec, with `x-indicator-registry` |
+| `GET /indicators` | name, description, params (type/default/min/max), outputs, source, intraday-only, warm-up formula |
+| `GET /instruments?q=&limit=` | search symbol or name; each result lists the timeframes stored with first/last bar and count |
+
+## Backtests (async jobs)
+
+```
+POST /backtests {strategy_id, version?, fill_mode?, benchmark?}   → 202 {id, status: "queued", …}
+GET  /backtests/{id}                                              → status, progress 0..1, stage, error, summary
+GET  /backtests/{id}/results                                      → metrics, equity, trades (409 until succeeded)
+GET  /backtests/{id}/events?kind=&instrument=&limit=&offset=      → the engine's event log
+GET  /backtests/{id}/prices?instrument=NSE:X                      → adjusted OHLCV for charts
+GET  /backtests?strategy_id=&limit=&offset=                       → your runs, newest first
+```
+
+- **Defaults:** `version` is the latest; `fill_mode` is `next_open` (or `signal_close`);
+  `benchmark` is `"NSE:NIFTY50"` (`null` for none).
+- **Status** goes `queued → running → succeeded | failed`. While running, `stage` and
+  `progress` update about twice a second.
+- **Results:**
+  - `metrics` has every number from `docs/metrics.md` as fractions, plus monthly returns
+    (`years × months`), warnings and exit-reason counts.
+  - `equity.bars` is the per-bar curve, with epoch-second timestamps.
+  - `equity.daily` holds date, equity, drawdown and the benchmark, all starting from the
+    initial capital.
+  - `trades` carry IST timestamps.
+
+### How a job runs
+
+1. **The API** checks the limits, stores a `backtest_runs` row and queues a Celery task
+   (`backtests.run`). If Redis is down the run is marked failed and the API answers 503.
+2. **The worker** (`app/workers/jobs.py`) does the work:
+   - loads adjusted bars with warm-up, plus the benchmark;
+   - runs the engine with a progress callback;
+   - computes the metrics;
+   - stores `backtest_results`.
+3. **Every failure ends as `failed` with a readable `error`**, e.g. "no bars in the requested
+   period", "timed out after 300 s", or a compile error. Unexpected crashes are logged with a
+   traceback.
+
+### Limits (settings / env)
+
+| Setting | Default | Checked |
+|---|---|---|
+| `MAX_RANGE_DAYS_DAILY` / `MAX_RANGE_DAYS_INTRADAY` | 7320 / 732 days | at `POST` (422) |
+| `MAX_BARS_PER_RUN` (all instruments, warm-up included) | 1,000,000 | estimated at `POST` (422), exact in the worker |
+| `MAX_CONCURRENT_JOBS_PER_USER` (queued + running) | 2 | at `POST` (429) |
+| `JOB_TIMEOUT_SECONDS` | 300 | in the worker; Celery's soft/hard time limits back it up |
+
+**Lost jobs:** a run still `running` a minute after the timeout, or `queued` for over an hour,
+is marked failed ("the job was lost"). This happens whenever that user's runs are read or
+created, so a crashed worker can't hold someone's slots forever.
+
+## Storage (migration 0003)
+
+| Table | Contents |
+|---|---|
+| `users` | email (lower-case, unique), bcrypt hash |
+| `strategies` | owner, name, description, latest version |
+| `strategy_versions` | `(strategy_id, version)` unique; the **spec as JSONB**. Rows are never updated. |
+| `backtest_runs` | owner, version, status, progress, stage, params (fill mode, benchmark), error, Celery task id, created/started/finished times |
+| `backtest_results` | `summary` and `metrics` as **JSONB** (queryable); trades, equity curve and events as **gzip-compressed JSON** (`bytea`). A 7-year, 2-stock daily run is about 245 KB uncompressed. |
+
+## Tests (`backend/tests/api/`)
+
+Run against the `<db>_test` database with synthetic market data:
+- auth: hashing, signup/login, duplicates, bad/forged/expired tokens;
+- strategy CRUD and versioning;
+- validation paths;
+- ownership isolation;
+- reference endpoints;
+- results, events and prices;
+- every limit, timeout and stale-run expiry, and enqueue failure;
+- **a real Celery worker** started in-process on its own Redis queue, running a job end to
+  end. It is skipped if Redis is down.
