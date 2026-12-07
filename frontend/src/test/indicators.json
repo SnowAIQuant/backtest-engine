@@ -1,0 +1,296 @@
+[
+  {
+    "name": "SMA",
+    "description": "Simple moving average",
+    "params": {
+      "period": {
+        "type": "int",
+        "default": 20.0,
+        "min": 1.0,
+        "max": 500.0
+      }
+    },
+    "outputs": [],
+    "uses_source": true,
+    "intraday_only": false,
+    "warmup_bars": "period"
+  },
+  {
+    "name": "EMA",
+    "description": "Exponential moving average, seeded with the SMA of the first `period` values",
+    "params": {
+      "period": {
+        "type": "int",
+        "default": 20.0,
+        "min": 1.0,
+        "max": 500.0
+      }
+    },
+    "outputs": [],
+    "uses_source": true,
+    "intraday_only": false,
+    "warmup_bars": "period"
+  },
+  {
+    "name": "WMA",
+    "description": "Linearly weighted moving average",
+    "params": {
+      "period": {
+        "type": "int",
+        "default": 20.0,
+        "min": 1.0,
+        "max": 500.0
+      }
+    },
+    "outputs": [],
+    "uses_source": true,
+    "intraday_only": false,
+    "warmup_bars": "period"
+  },
+  {
+    "name": "RSI",
+    "description": "Relative strength index (Wilder), 0-100",
+    "params": {
+      "period": {
+        "type": "int",
+        "default": 14.0,
+        "min": 1.0,
+        "max": 500.0
+      }
+    },
+    "outputs": [],
+    "uses_source": true,
+    "intraday_only": false,
+    "warmup_bars": "period + 1"
+  },
+  {
+    "name": "MACD",
+    "description": "Moving average convergence/divergence (TA-Lib alignment)",
+    "params": {
+      "fast": {
+        "type": "int",
+        "default": 12.0,
+        "min": 1.0,
+        "max": 500.0
+      },
+      "slow": {
+        "type": "int",
+        "default": 26.0,
+        "min": 1.0,
+        "max": 500.0
+      },
+      "signal": {
+        "type": "int",
+        "default": 9.0,
+        "min": 1.0,
+        "max": 500.0
+      }
+    },
+    "outputs": ["macd", "signal", "histogram"],
+    "uses_source": true,
+    "intraday_only": false,
+    "warmup_bars": "slow + signal - 1"
+  },
+  {
+    "name": "BBANDS",
+    "description": "Bollinger Bands (population standard deviation)",
+    "params": {
+      "period": {
+        "type": "int",
+        "default": 20.0,
+        "min": 1.0,
+        "max": 500.0
+      },
+      "std_dev": {
+        "type": "float",
+        "default": 2.0,
+        "min": 0.1,
+        "max": 10.0
+      }
+    },
+    "outputs": ["upper", "middle", "lower"],
+    "uses_source": true,
+    "intraday_only": false,
+    "warmup_bars": "period"
+  },
+  {
+    "name": "ATR",
+    "description": "Average true range (Wilder)",
+    "params": {
+      "period": {
+        "type": "int",
+        "default": 14.0,
+        "min": 1.0,
+        "max": 500.0
+      }
+    },
+    "outputs": [],
+    "uses_source": false,
+    "intraday_only": false,
+    "warmup_bars": "period + 1"
+  },
+  {
+    "name": "ADX",
+    "description": "Average directional index (Wilder) with the +DI/-DI lines, 0-100",
+    "params": {
+      "period": {
+        "type": "int",
+        "default": 14.0,
+        "min": 1.0,
+        "max": 500.0
+      }
+    },
+    "outputs": ["adx", "plus_di", "minus_di"],
+    "uses_source": false,
+    "intraday_only": false,
+    "warmup_bars": "2 * period"
+  },
+  {
+    "name": "STOCH",
+    "description": "Stochastic oscillator (slow %K and %D), 0-100",
+    "params": {
+      "k_period": {
+        "type": "int",
+        "default": 14.0,
+        "min": 1.0,
+        "max": 500.0
+      },
+      "k_smooth": {
+        "type": "int",
+        "default": 3.0,
+        "min": 1.0,
+        "max": 500.0
+      },
+      "d_period": {
+        "type": "int",
+        "default": 3.0,
+        "min": 1.0,
+        "max": 500.0
+      }
+    },
+    "outputs": ["k", "d"],
+    "uses_source": false,
+    "intraday_only": false,
+    "warmup_bars": "k_period + k_smooth + d_period - 2"
+  },
+  {
+    "name": "VWAP",
+    "description": "Volume-weighted average price of typical price (H+L+C)/3, reset each session",
+    "params": {},
+    "outputs": [],
+    "uses_source": false,
+    "intraday_only": true,
+    "warmup_bars": "1"
+  },
+  {
+    "name": "SUPERTREND",
+    "description": "Supertrend. 'direction' is +1 in an uptrend and -1 in a downtrend",
+    "params": {
+      "period": {
+        "type": "int",
+        "default": 10.0,
+        "min": 1.0,
+        "max": 500.0
+      },
+      "multiplier": {
+        "type": "float",
+        "default": 3.0,
+        "min": 0.1,
+        "max": 20.0
+      }
+    },
+    "outputs": ["value", "direction"],
+    "uses_source": false,
+    "intraday_only": false,
+    "warmup_bars": "period + 1"
+  },
+  {
+    "name": "DONCHIAN",
+    "description": "Donchian channel: highest high / lowest low over `period` bars, and their midpoint",
+    "params": {
+      "period": {
+        "type": "int",
+        "default": 20.0,
+        "min": 1.0,
+        "max": 500.0
+      }
+    },
+    "outputs": ["upper", "middle", "lower"],
+    "uses_source": false,
+    "intraday_only": false,
+    "warmup_bars": "period"
+  },
+  {
+    "name": "OBV",
+    "description": "On-balance volume (starts at the first bar's volume)",
+    "params": {},
+    "outputs": [],
+    "uses_source": false,
+    "intraday_only": false,
+    "warmup_bars": "1"
+  },
+  {
+    "name": "HIGHEST",
+    "description": "Highest value of `source` over the last `period` bars",
+    "params": {
+      "period": {
+        "type": "int",
+        "default": 20.0,
+        "min": 1.0,
+        "max": 500.0
+      }
+    },
+    "outputs": [],
+    "uses_source": true,
+    "intraday_only": false,
+    "warmup_bars": "period"
+  },
+  {
+    "name": "LOWEST",
+    "description": "Lowest value of `source` over the last `period` bars",
+    "params": {
+      "period": {
+        "type": "int",
+        "default": 20.0,
+        "min": 1.0,
+        "max": 500.0
+      }
+    },
+    "outputs": [],
+    "uses_source": true,
+    "intraday_only": false,
+    "warmup_bars": "period"
+  },
+  {
+    "name": "PCT_CHANGE",
+    "description": "Percent change of `source` over `period` bars (5 means +5%)",
+    "params": {
+      "period": {
+        "type": "int",
+        "default": 1.0,
+        "min": 1.0,
+        "max": 500.0
+      }
+    },
+    "outputs": [],
+    "uses_source": true,
+    "intraday_only": false,
+    "warmup_bars": "period + 1"
+  },
+  {
+    "name": "OPENING_RANGE",
+    "description": "High/low of the first N minutes of the session; undefined until the range completes",
+    "params": {
+      "minutes": {
+        "type": "int",
+        "default": 15.0,
+        "min": 1.0,
+        "max": 375.0
+      }
+    },
+    "outputs": ["high", "low"],
+    "uses_source": false,
+    "intraday_only": true,
+    "warmup_bars": "1"
+  }
+]

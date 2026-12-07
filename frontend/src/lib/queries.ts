@@ -130,3 +130,40 @@ export function useDeleteStrategy() {
     },
   });
 }
+
+// ------------------------------------------------------------------ reference data
+
+export function useIndicators() {
+  return useQuery({
+    queryKey: ["indicators"],
+    staleTime: Infinity,
+    queryFn: () => call(api.GET("/indicators")),
+  });
+}
+
+export function useChargesProfiles() {
+  return useQuery({
+    queryKey: ["charges-profiles"],
+    staleTime: Infinity,
+    queryFn: () => call(api.GET("/charges-profiles")),
+  });
+}
+
+export function useInstrumentSearch(q: string) {
+  return useQuery({
+    queryKey: ["instruments", q],
+    staleTime: 60_000,
+    queryFn: () => call(api.GET("/instruments", { params: { query: { q, limit: 8 } } })),
+  });
+}
+
+/** Server validation of a spec; keeps showing the last answer while the next one loads. */
+export function useValidation(spec: unknown) {
+  return useQuery({
+    queryKey: ["validate", spec],
+    placeholderData: (previous) => previous,
+    staleTime: Infinity,
+    queryFn: () =>
+      call(api.POST("/strategies/validate", { body: { spec: spec as Record<string, unknown> } })),
+  });
+}

@@ -104,6 +104,11 @@ def _default_profiles() -> dict[str, ChargesProfile]:
     return load_profiles()
 
 
+def all_profiles() -> dict[str, ChargesProfile]:
+    """Every profile in ``app/core/charges.yaml``, by name."""
+    return dict(_default_profiles())
+
+
 def get_profile(name: str) -> ChargesProfile:
     profiles = _default_profiles()
     if name not in profiles:

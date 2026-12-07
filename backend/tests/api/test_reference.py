@@ -30,3 +30,9 @@ def test_instrument_search(client: TestClient) -> None:
         "NIFTY50"
     ]
     assert client.get("/instruments", params={"limit": 1}).json()[0]["symbol"] == "NIFTY50"
+
+
+def test_charges_profiles(client: TestClient) -> None:
+    items = {p["name"]: p for p in client.get("/charges-profiles").json()}
+    assert {"none", "zerodha_equity_delivery", "zerodha_equity_intraday"} <= set(items)
+    assert items["zerodha_equity_delivery"]["segment"] == "equity_delivery"

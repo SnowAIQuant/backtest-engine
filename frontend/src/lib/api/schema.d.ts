@@ -156,6 +156,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/charges-profiles": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Charges Profiles
+     * @description The names a spec's ``backtest.charges_profile`` may use (rates are not exposed).
+     */
+    get: operations["charges_profiles_charges_profiles_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/health": {
     parameters: {
       query?: never;
@@ -391,6 +411,18 @@ export interface components {
       total_return: number;
       /** Volatility */
       volatility: number | null;
+    };
+    /** ChargesProfileOut */
+    ChargesProfileOut: {
+      /** Description */
+      description: string;
+      /** Name */
+      name: string;
+      /**
+       * Segment
+       * @description The segment it applies to, or 'any'
+       */
+      segment: string;
     };
     /** Credentials */
     Credentials: {
@@ -1225,6 +1257,26 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  charges_profiles_charges_profiles_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ChargesProfileOut"][];
         };
       };
     };

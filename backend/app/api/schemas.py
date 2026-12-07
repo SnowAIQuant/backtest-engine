@@ -97,6 +97,12 @@ class IndicatorOut(BaseModel):
     warmup_bars: str = Field(description="Warm-up formula in terms of the params")
 
 
+class ChargesProfileOut(BaseModel):
+    name: str
+    description: str
+    segment: str = Field(description="The segment it applies to, or 'any'")
+
+
 class TimeframeCoverage(BaseModel):
     timeframe: str
     first: dt.datetime

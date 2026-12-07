@@ -189,6 +189,30 @@
         "title": "BenchmarkOut",
         "type": "object"
       },
+      "ChargesProfileOut": {
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "segment": {
+            "description": "The segment it applies to, or 'any'",
+            "title": "Segment",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "segment"
+        ],
+        "title": "ChargesProfileOut",
+        "type": "object"
+      },
       "Credentials": {
         "properties": {
           "email": {
@@ -2219,6 +2243,32 @@
         "summary": "Get Results",
         "tags": [
           "backtests"
+        ]
+      }
+    },
+    "/charges-profiles": {
+      "get": {
+        "description": "The names a spec's ``backtest.charges_profile`` may use (rates are not exposed).",
+        "operationId": "charges_profiles_charges_profiles_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ChargesProfileOut"
+                  },
+                  "title": "Response Charges Profiles Charges Profiles Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Charges Profiles",
+        "tags": [
+          "reference"
         ]
       }
     },

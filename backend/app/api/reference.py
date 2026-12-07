@@ -1,4 +1,5 @@
-"""Reference data for building the UI: the spec schema, indicators and instruments."""
+"""Reference data for building the UI: the spec schema, indicators, charges profiles and
+instruments."""
 
 from __future__ import annotations
 
@@ -8,8 +9,15 @@ from fastapi import APIRouter, Query
 from sqlalchemy import func, or_, select
 
 from app.api.deps import DB
-from app.api.schemas import IndicatorOut, InstrumentOut, ParamOut, TimeframeCoverage
+from app.api.schemas import (
+    ChargesProfileOut,
+    IndicatorOut,
+    InstrumentOut,
+    ParamOut,
+    TimeframeCoverage,
+)
 from app.data.models import Instrument, Ohlcv
+from app.engine.charges import all_profiles
 from app.spec.indicators import INDICATORS
 from app.spec.schema import build_schema
 
@@ -38,6 +46,15 @@ def indicators() -> list[IndicatorOut]:
             warmup_bars=d.warmup,
         )
         for name, d in INDICATORS.items()
+    ]
+
+
+@router.get("/charges-profiles")
+def charges_profiles() -> list[ChargesProfileOut]:
+    """The names a spec's ``backtest.charges_profile`` may use (rates are not exposed)."""
+    return [
+        ChargesProfileOut(name=p.name, description=p.description, segment=p.segment)
+        for p in all_profiles().values()
     ]
 
 

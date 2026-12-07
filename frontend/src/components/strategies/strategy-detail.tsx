@@ -1,135 +1,99 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { Pencil, Play, Trash2 } from "lucide-react";
+import { History, RotateCcw, Trash2 } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { BacktestsTable } from "@/components/backtests/backtests-table";
-import { NativeSelect } from "@/components/native-select";
+import { StrategyBuilder } from "@/components/builder/strategy-builder";
 import { ErrorNote, PageHeader } from "@/components/page-header";
-import { SpecEditor } from "@/components/strategies/spec-editor";
+import { RunCard } from "@/components/strategies/run-card";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
-import { api, call } from "@/lib/api/client";
-import { date, money } from "@/lib/format";
-import { canonicalSpec } from "@/lib/spec-order";
-import {
-  keys,
-  useDeleteStrategy,
-  useStartBacktest,
-  useStrategy,
-  useVersion,
-  useVersions,
-} from "@/lib/queries";
+import { api, call, type StrategyDetail as Detail } from "@/lib/api/client";
+import { dateTime } from "@/lib/format";
+import { keys, useDeleteStrategy, useStrategy, useVersions } from "@/lib/queries";
+import type { JsonObject } from "@/lib/spec/path";
 
-type Spec = {
-  timeframe?: string;
-  universe?: { segment?: string; instruments?: { exchange: string; symbol: string }[] };
-  backtest?: {
-    start_date?: string;
-    end_date?: string;
-    initial_capital?: number;
-    charges_profile?: string;
-  };
-};
+type Loaded = { version: number; spec: JsonObject };
 
-function SpecFacts({ spec }: { spec: Spec }) {
-  const facts: [string, string][] = [
-    ["Timeframe", spec.timeframe ?? "—"],
-    ["Segment", spec.universe?.segment?.replace("equity_", "") ?? "—"],
-    ["Instruments", spec.universe?.instruments?.map((i) => i.symbol).join(", ") ?? "—"],
-    ["Period", `${date(spec.backtest?.start_date)} – ${date(spec.backtest?.end_date)}`],
-    ["Capital", money(spec.backtest?.initial_capital)],
-    ["Charges", spec.backtest?.charges_profile ?? "—"],
-  ];
-  return (
-    <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-3">
-      {facts.map(([k, v]) => (
-        <div key={k} className="min-w-0">
-          <dt className="text-muted-foreground text-xs">{k}</dt>
-          <dd className="truncate font-medium" title={v}>
-            {v}
-          </dd>
-        </div>
-      ))}
-    </dl>
+function fetchVersion(id: number, version: number) {
+  return call(
+    api.GET("/strategies/{strategy_id}/versions/{version}", {
+      params: { path: { strategy_id: id, version } },
+    }),
   );
 }
 
-function RunForm({ strategyId, versions }: { strategyId: number; versions: number[] }) {
-  const router = useRouter();
-  const start = useStartBacktest();
-  const [version, setVersion] = useState(String(versions[0]));
-  const [fillMode, setFillMode] = useState<"next_open" | "signal_close">("next_open");
-  const [benchmark, setBenchmark] = useState("NSE:NIFTY50");
+function VersionsCard({
+  id,
+  latest,
+  open,
+  onOpen,
+  onRestore,
+}: {
+  id: number;
+  latest: number;
+  open: number;
+  onOpen: (v: number) => void;
+  onRestore: (v: number) => Promise<void>;
+}) {
+  const versions = useVersions(id);
+  const [busy, setBusy] = useState<number | null>(null);
+  const [error, setError] = useState<unknown>(null);
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Run a backtest</CardTitle>
-        <CardDescription>Runs in the background; you can leave the page.</CardDescription>
+        <CardTitle className="flex items-center gap-2">
+          <History aria-hidden className="size-4" /> Version history
+        </CardTitle>
+        <CardDescription>
+          Every save is kept. Restoring copies an old version into a new one.
+        </CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        <div className="grid gap-3">
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="run-version">Version</Label>
-            <NativeSelect
-              id="run-version"
-              value={version}
-              onChange={(e) => setVersion(e.target.value)}
-            >
-              {versions.map((v, i) => (
-                <option key={v} value={v}>
-                  v{v}
-                  {i === 0 ? " (latest)" : ""}
-                </option>
-              ))}
-            </NativeSelect>
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="run-fill">Fills</Label>
-            <NativeSelect
-              id="run-fill"
-              value={fillMode}
-              onChange={(e) => setFillMode(e.target.value as typeof fillMode)}
-            >
-              <option value="next_open">Next bar open (default)</option>
-              <option value="signal_close">Signal-bar close (optimistic)</option>
-            </NativeSelect>
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="run-bench">Benchmark</Label>
-            <NativeSelect
-              id="run-bench"
-              value={benchmark}
-              onChange={(e) => setBenchmark(e.target.value)}
-            >
-              <option value="NSE:NIFTY50">NIFTY 50</option>
-              <option value="">None</option>
-            </NativeSelect>
-          </div>
-        </div>
-        {start.error && <ErrorNote error={start.error} />}
-        <Button
-          className="self-start"
-          disabled={start.isPending}
-          onClick={() =>
-            start.mutate(
-              {
-                strategy_id: strategyId,
-                version: Number(version),
-                fill_mode: fillMode,
-                benchmark: benchmark || null,
-              },
-              { onSuccess: (run) => router.push(`/backtests/${run.id}`) },
-            )
-          }
-        >
-          <Play aria-hidden /> {start.isPending ? "Queuing…" : "Run backtest"}
-        </Button>
+      <CardContent>
+        {versions.error && <ErrorNote error={versions.error} />}
+        {error !== null && <ErrorNote error={error} />}
+        <ol className="flex max-h-72 flex-col overflow-auto text-sm" aria-label="Versions">
+          {(versions.data ?? []).map((v) => (
+            <li key={v.version} className="flex items-center gap-2 border-b py-1.5 last:border-0">
+              <span className="tabular w-8 font-medium">v{v.version}</span>
+              <span className="text-muted-foreground min-w-0 flex-1 truncate text-xs">
+                {dateTime(v.created_at)}
+                {v.version === latest && " · latest"}
+                {v.version === open && v.version !== latest && " · open"}
+              </span>
+              <Button
+                variant="ghost"
+                size="xs"
+                disabled={v.version === open}
+                onClick={() => onOpen(v.version)}
+              >
+                Open
+              </Button>
+              <Button
+                variant="ghost"
+                size="xs"
+                aria-label={`Restore v${v.version}`}
+                disabled={v.version === latest || busy !== null}
+                onClick={() => {
+                  if (!confirm(`Restore v${v.version}? It is saved as v${latest + 1}.`)) return;
+                  setBusy(v.version);
+                  setError(null);
+                  onRestore(v.version)
+                    .catch(setError)
+                    .finally(() => setBusy(null));
+                }}
+              >
+                <RotateCcw aria-hidden /> {busy === v.version ? "…" : "Restore"}
+              </Button>
+            </li>
+          ))}
+        </ol>
       </CardContent>
     </Card>
   );
@@ -141,19 +105,30 @@ export function StrategyDetail() {
   const router = useRouter();
   const client = useQueryClient();
   const strategy = useStrategy(id);
-  const versions = useVersions(id);
-  const [shown, setShown] = useState<number | null>(null);
-  const [editing, setEditing] = useState(false);
   const remove = useDeleteStrategy();
-  const latest = strategy.data?.latest_version ?? null;
-  const viewed = useVersion(id, shown !== null && shown !== latest ? shown : null);
+  const [loaded, setLoaded] = useState<Loaded | null>(null);
+  const [loadError, setLoadError] = useState<unknown>(null);
 
   if (strategy.error) return <ErrorNote error={strategy.error} />;
-  if (!strategy.data || !versions.data) return <Skeleton className="h-96" />;
-
+  if (!strategy.data) return <Skeleton className="h-96" />;
   const s = strategy.data;
-  const spec = (shown !== null && shown !== latest ? viewed.data?.spec : s.spec) as
-    Spec | undefined;
+  const latestSpec = s.spec as JsonObject;
+  // an older version opened from the history, unless a newer save has happened since
+  const opened = loaded && loaded.version !== s.latest_version ? loaded : null;
+
+  async function save(spec: JsonObject): Promise<Detail> {
+    const out = await call(
+      api.PUT("/strategies/{strategy_id}", {
+        params: { path: { strategy_id: id } },
+        body: { spec },
+      }),
+    );
+    client.setQueryData(keys.strategy(id), out);
+    await client.invalidateQueries({ queryKey: keys.versions(id) });
+    await client.invalidateQueries({ queryKey: keys.strategies });
+    setLoaded(null);
+    return out;
+  }
 
   return (
     <>
@@ -165,90 +140,66 @@ export function StrategyDetail() {
         }
         description={s.description || undefined}
         actions={
-          <>
-            <Button variant="outline" onClick={() => setEditing((e) => !e)}>
-              <Pencil aria-hidden /> {editing ? "Cancel edit" : "Edit JSON"}
-            </Button>
-            <Button
-              variant="outline"
-              disabled={remove.isPending}
-              onClick={() => {
-                if (confirm(`Delete “${s.name}” with all its versions and backtests?`)) {
-                  remove.mutate(id, { onSuccess: () => router.replace("/strategies") });
-                }
-              }}
-            >
-              <Trash2 aria-hidden /> Delete
-            </Button>
-          </>
+          <Button
+            variant="outline"
+            disabled={remove.isPending}
+            onClick={() => {
+              if (confirm(`Delete “${s.name}” with all its versions and backtests?`)) {
+                remove.mutate(id, { onSuccess: () => router.replace("/strategies") });
+              }
+            }}
+          >
+            <Trash2 aria-hidden /> Delete
+          </Button>
         }
       />
-
-      <div className="flex flex-col gap-6">
-        {editing ? (
-          <Card>
-            <CardHeader>
-              <CardTitle>Edit spec</CardTitle>
-              <CardDescription>Saving creates version {s.latest_version + 1}.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <SpecEditor
-                initial={JSON.stringify(canonicalSpec(s.spec), null, 2)}
-                submitLabel="Save new version"
-                onSubmit={async (next) => {
-                  await call(
-                    api.PUT("/strategies/{strategy_id}", {
-                      params: { path: { strategy_id: id } },
-                      body: { spec: next },
-                    }),
-                  );
-                  await client.invalidateQueries({ queryKey: keys.strategy(id) });
-                  await client.invalidateQueries({ queryKey: keys.strategies });
-                  setEditing(false);
-                  setShown(null);
+      <div className="flex flex-col gap-8">
+        <StrategyBuilder
+          // a new saved version or an opened old one starts a fresh draft
+          key={`${s.latest_version}:${opened?.version ?? "latest"}`}
+          initial={opened?.spec ?? latestSpec}
+          saved={latestSpec}
+          saveLabel={`Save as v${s.latest_version + 1}`}
+          onSave={save}
+          banner={
+            <>
+              {loadError !== null && <ErrorNote error={loadError} />}
+              {opened && (
+                <Alert>
+                  <History aria-hidden />
+                  <AlertTitle>Viewing v{opened.version}</AlertTitle>
+                  <AlertDescription>
+                    Saving makes it v{s.latest_version + 1}, restoring it with any edits.{" "}
+                    <button type="button" className="underline" onClick={() => setLoaded(null)}>
+                      Back to v{s.latest_version}
+                    </button>
+                  </AlertDescription>
+                </Alert>
+              )}
+            </>
+          }
+          side={({ valid, dirty, save: saveDraft }) => (
+            <>
+              <RunCard strategyId={id} dirty={dirty} valid={valid} save={saveDraft} />
+              <VersionsCard
+                id={id}
+                latest={s.latest_version}
+                open={opened?.version ?? s.latest_version}
+                onOpen={(v) => {
+                  setLoadError(null);
+                  if (v === s.latest_version) return setLoaded(null);
+                  fetchVersion(id, v)
+                    .then((r) => setLoaded({ version: r.version, spec: r.spec as JsonObject }))
+                    .catch(setLoadError);
+                }}
+                onRestore={async (v) => {
+                  const r = await fetchVersion(id, v);
+                  await save(r.spec as JsonObject);
                 }}
               />
-            </CardContent>
-          </Card>
-        ) : (
-          <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between gap-2">
-                <CardTitle>Spec</CardTitle>
-                <NativeSelect
-                  aria-label="Version shown"
-                  value={shown ?? s.latest_version}
-                  onChange={(e) => setShown(Number(e.target.value))}
-                >
-                  {versions.data.map((v) => (
-                    <option key={v.version} value={v.version}>
-                      v{v.version}
-                      {v.version === s.latest_version ? " (latest)" : ""}
-                    </option>
-                  ))}
-                </NativeSelect>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-4">
-                {spec ? (
-                  <>
-                    <SpecFacts spec={spec} />
-                    <pre className="bg-muted max-h-[480px] overflow-auto rounded-lg p-3 text-xs">
-                      {JSON.stringify(canonicalSpec(spec), null, 2)}
-                    </pre>
-                  </>
-                ) : (
-                  <Skeleton className="h-64" />
-                )}
-              </CardContent>
-            </Card>
-            <RunForm
-              key={s.latest_version}
-              strategyId={id}
-              versions={versions.data.map((v) => v.version)}
-            />
-          </div>
-        )}
-
+            </>
+          )}
+        />
         <section className="flex flex-col gap-3">
           <h2 className="text-lg font-semibold">Backtests</h2>
           <BacktestsTable strategyId={id} />

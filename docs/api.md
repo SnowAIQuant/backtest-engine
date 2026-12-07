@@ -7,7 +7,7 @@ FastAPI app: `backend/app/main.py`, routers in `backend/app/api/`. Interactive d
 
 Email + password. Passwords are hashed with bcrypt; logins return a **JWT** (HS256, 24 h) to
 send as `Authorization: Bearer <token>`. Everything except `/health`, `/auth/*`,
-`/spec/schema`, `/indicators` and `/instruments` needs a token. Users only ever see their own
+`/spec/schema`, `/indicators`, `/charges-profiles` and `/instruments` needs a token. Users only ever see their own
 strategies and backtests: someone else's id answers 404, not 403.
 
 `JWT_SECRET` must be set outside development (the API refuses to start otherwise).
@@ -56,6 +56,7 @@ strategies and backtests: someone else's id answers 404, not 403.
 | `GET /spec/schema` | JSON Schema of the spec, with `x-indicator-registry` |
 | `GET /indicators` | name, description, params (type/default/min/max), outputs, source, intraday-only, warm-up formula |
 | `GET /instruments?q=&limit=` | search symbol or name; each result lists the timeframes stored with first/last bar and count |
+| `GET /charges-profiles` | Names, descriptions and segments of the charges profiles (no rates) |
 
 ## Backtests (async jobs)
 
