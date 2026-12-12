@@ -7,6 +7,10 @@ x-backend-env: &backend-env
   RISK_FREE_RATE: ${RISK_FREE_RATE:-0.065}
   ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
   ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-claude-opus-5-5}
+  AI_PROVIDER: ${AI_PROVIDER:-anthropic}
+  # a server on the host (e.g. Ollama) is host.docker.internal from inside the containers
+  LOCAL_AI_BASE_URL: ${LOCAL_AI_BASE_URL_DOCKER:-http://host.docker.internal:11434/v1}
+  LOCAL_AI_MODEL: ${LOCAL_AI_MODEL:-qwen3:14b}
 
 services:
   db:
@@ -38,6 +42,7 @@ services:
   api:
     build: ./backend
     environment: *backend-env
+    extra_hosts: ["host.docker.internal:host-gateway"]
     # Apply migrations, then serve.
     command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
     ports:

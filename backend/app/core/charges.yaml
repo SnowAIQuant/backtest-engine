@@ -1,11 +1,13 @@
 # Trading charges by profile. Strategy specs refer to a profile by name
 # (backtest.charges_profile); rates never appear in code.
 #
-# !! VERIFY BEFORE RELYING ON RESULTS !!
-# Rates change (exchange circulars, budgets, broker pricing). The values below were taken
-# from public broker/exchange pages around 2024-25 and must be checked against current
-# official sources (NSE, SEBI, the state stamp-duty notification, your broker's tariff).
-# Values marked "placeholder" are the least certain.
+# Verified 2026-12-12 against https://zerodha.com/charges (equity table) and NSE circular
+# NSE/FA/73061 (transaction charges revised from 2026-03-01, IPFT contribution folded back
+# into the transaction charge). STT rates per the Finance Act 2026 (equity cash unchanged; only
+# F&O STT rose from 2026-04-01). Rates change: re-check after each Union Budget and NSE/SEBI
+# fee circular, and compare a backtest fill with a real contract note.
+# Not modelled: NSE IPFT (Rs 0.01 per crore + GST, ~0.000001%), and the Rs 0.25 CDSL discount
+# for female first holders.
 #
 # Units: *_pct are percent of turnover (price x quantity) of that fill: 0.1 means 0.1%.
 # Charges are computed per fill (one executed order) and not rounded.
@@ -27,18 +29,18 @@ profiles:
     segment: equity_delivery
     brokerage: {pct: 0, max_per_order: 0}            # zero brokerage on delivery
     stt: {buy_pct: 0.1, sell_pct: 0.1}               # STT 0.1% on buy and sell
-    exchange_txn_pct: 0.00297                         # NSE transaction charge (placeholder: revised Oct 2024)
+    exchange_txn_pct: 0.00307                         # NSE transaction charge, from 2026-03-01
     sebi_per_crore: 10                                # SEBI turnover fee, Rs 10 per crore
-    gst_pct: 18                                       # on brokerage + exchange charges + SEBI fee
+    gst_pct: 18                                       # on brokerage + transaction charges + SEBI fee
     stamp_duty: {buy_pct: 0.015, sell_pct: 0}         # buy side only
-    dp_per_sell: 15.34                                # depository charge per sell order, incl. GST (placeholder)
+    dp_per_sell: 15.34                                # per scrip sold: Rs 3.5 CDSL + 9.5 Zerodha + 2.34 GST
 
   zerodha_equity_intraday:
     description: Zerodha, NSE equity intraday (MIS).
     segment: equity_intraday
     brokerage: {pct: 0.03, max_per_order: 20}        # 0.03% or Rs 20 per order, whichever is lower
     stt: {buy_pct: 0, sell_pct: 0.025}               # STT 0.025% on the sell side
-    exchange_txn_pct: 0.00297                         # placeholder, see above
+    exchange_txn_pct: 0.00307                         # NSE transaction charge, from 2026-03-01
     sebi_per_crore: 10
     gst_pct: 18
     stamp_duty: {buy_pct: 0.003, sell_pct: 0}

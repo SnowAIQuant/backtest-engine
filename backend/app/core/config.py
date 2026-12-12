@@ -1,6 +1,7 @@
 """Application settings loaded from environment variables / .env."""
 
 from functools import lru_cache
+from typing import Literal
 
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -42,6 +43,21 @@ class Settings(BaseSettings):
 
     # Natural-language strategies (app/ai). With no key the SDK's own credential lookup is
     # used (e.g. an `ant auth login` profile); without any, /ai returns 503.
+    # Zerodha Kite Connect (market data). The access token lives in kite_token_file, written
+    # by `python -m app.data.kite_login`; never in .env or the repo.
+    kite_api_key: str | None = None
+    kite_api_secret: SecretStr | None = None
+    kite_token_file: str = "secrets/kite_token.json"
+    kite_requests_per_second: float = 3.0
+
+    # Which model answers /ai: "anthropic" (Claude API) or "local" (any OpenAI-compatible
+    # server: Ollama, llama.cpp, vLLM, LM Studio). See docs/ai.md.
+    ai_provider: Literal["anthropic", "local"] = "anthropic"
+    local_ai_base_url: str = "http://localhost:11434/v1"
+    local_ai_model: str = "qwen3:14b"
+    local_ai_api_key: SecretStr | None = None
+    local_ai_timeout_seconds: int = 600
+
     anthropic_api_key: SecretStr | None = None
     anthropic_model: str = "claude-opus-5-5"
     ai_effort: str = "medium"  # low | medium | high | xhigh | max; "" leaves it to the model
@@ -51,6 +67,11 @@ class Settings(BaseSettings):
     ai_max_repairs: int = 2  # extra turns to fix a spec that fails validation
     ai_requests_per_hour: int = 20  # per user
     ai_requests_per_day: int = 100  # per user
+
+    @property
+    def ai_model(self) -> str:
+        """The model that answers /ai, for logs and responses."""
+        return self.local_ai_model if self.ai_provider == "local" else self.anthropic_model
 
 
 @lru_cache

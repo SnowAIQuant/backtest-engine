@@ -83,6 +83,47 @@ the parts.
 | `AI_REFUSAL_FALLBACK` | `true` | Server-side fallback model if the model declines (beta `server-side-fallback-2026-07-01`). Turn it off for models that don't support it. |
 | `AI_MAX_TOKENS`, `AI_TIMEOUT_SECONDS`, `AI_MAX_REPAIRS` | 16000, 180, 2 | |
 
+## Local model (`AI_PROVIDER=local`, `app/ai/local.py`)
+
+Any OpenAI-compatible server works (Ollama, llama.cpp `llama-server`, vLLM, LM Studio).
+`local_create` takes the same request as the Claude path and returns the same response
+shape, so the prompt, validation, repair turns, limits and logging are shared. Differences:
+
+- No tool calling: the server is asked for one JSON answer constrained to a schema
+  (`response_format: json_schema`, `{"tool": "submit_strategy" | "cannot_build", "input":
+  …}`), which the server enforces with a grammar. The tool descriptions and schemas are also
+  written into the system prompt. A server that doesn't support `json_schema` still works if
+  the model follows the instructions; unparseable answers get a repair turn.
+- Thinking, effort, prompt caching and the refusal fallback are Claude-only and are ignored.
+- Every spec still goes through `validate_spec`: a weaker model fails or needs repairs more
+  often, it can never produce an unchecked spec.
+
+Setup with Ollama on an RTX 5070 (12 GB):
+
+```bash
+# Ollama for Linux/WSL or Windows: https://ollama.com/download
+OLLAMA_CONTEXT_LENGTH=16384 ollama serve      # the prompt + schema are ~11.5k tokens
+ollama pull qwen3:14b                         # ~9 GB; qwen3:8b if memory is tight
+# .env: AI_PROVIDER=local (and LOCAL_AI_MODEL if not qwen3:14b), then
+docker compose up -d api                      # reaches the host at host.docker.internal
+```
+
+If Ollama runs inside WSL and Docker Desktop can't reach it, start it with
+`OLLAMA_HOST=0.0.0.0`. The context length matters: Ollama's default window is smaller than
+the prompt and silently truncates it.
+
+| Variable | Default | |
+|---|---|---|
+| `AI_PROVIDER` | `anthropic` | `local` for an OpenAI-compatible server |
+| `LOCAL_AI_BASE_URL` | `http://localhost:11434/v1` | compose uses `LOCAL_AI_BASE_URL_DOCKER` (`http://host.docker.internal:11434/v1`) |
+| `LOCAL_AI_MODEL` | `qwen3:14b` | |
+| `LOCAL_AI_API_KEY` | – | sent as a bearer token if set |
+| `LOCAL_AI_TIMEOUT_SECONDS` | 600 | local generation of a full spec can take minutes |
+
+`tests/api/test_ai_local.py` runs the API against a fake OpenAI-compatible server
+(`httpx.MockTransport`): request shape, schema references, a repair turn, `cannot_build`, an
+unparseable answer, a cut-off answer and an unreachable server.
+
 ## Tests
 
 `tests/api/test_ai.py` mocks the API with real SDK response objects (`BetaMessage`). It covers:

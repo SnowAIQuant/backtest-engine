@@ -133,3 +133,19 @@ def test_report_over_stored_data(factory: sessionmaker[Session]) -> None:
     reports = build_reports("NSE", None, None, factory)
     assert len(reports) == 1 and reports[0].ok
     assert "NSE:SBIN 1d: 5 bars" in reports[0].render()
+
+
+def test_ingest_kite_with_yahoo_actions(factory: sessionmaker[Session]) -> None:
+    """Kite bars are stored under 'kite'; actions from another source under that source, so a
+    later Kite ingest never deletes them."""
+    from app.data.repository import get_instrument, load_actions
+    from app.data.types import CorporateAction
+    from tests.data.test_kite import FakeKite, source
+
+    split = CorporateAction(dt.date(2024, 1, 3), "split", ratio_new=2.0, ratio_old=1.0)
+    request = FetchRequest("RELIANCE", "1d", dt.date(2024, 1, 1), dt.date(2024, 1, 5))
+    ingest(source(FakeKite()), request, factory, actions_from=("yfinance", lambda i: [split]))
+    ingest(source(FakeKite()), request, factory)  # without actions: they stay
+    with factory() as s:
+        assert len(load_bars(s, "NSE", "RELIANCE", "1d", adjusted=False)) == 5
+        assert load_actions(s, get_instrument(s, "NSE", "RELIANCE").id) == [split]

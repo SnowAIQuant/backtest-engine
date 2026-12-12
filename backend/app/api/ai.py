@@ -33,7 +33,12 @@ MAX_INSTRUMENTS = 200
 @cache
 def get_ai_create() -> CreateMessage:
     """How requests reach the model (overridden in tests). One client per process."""
-    return anthropic_create(get_settings())
+    s = get_settings()
+    if s.ai_provider == "local":
+        from app.ai.local import local_create
+
+        return local_create(s)
+    return anthropic_create(s)
 
 
 AiCreate = Annotated[CreateMessage, Depends(get_ai_create)]
@@ -115,7 +120,7 @@ def strategy_from_text_endpoint(
     _check_rate(db, user, settings, response)
     row = AiRequest(
         user_id=user.id,
-        model=settings.anthropic_model,
+        model=settings.ai_model,
         prompt=body.text,
         modifies_spec=body.current_spec is not None,
     )
@@ -152,7 +157,7 @@ def strategy_from_text_endpoint(
         assumptions=problems(outcome.assumptions),
         unsupported=outcome.unsupported,
         warnings=problems(outcome.warnings),
-        model=settings.anthropic_model,
+        model=settings.ai_model,
         attempts=trace.attempts,
         request_id=row.id,
     )

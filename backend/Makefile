@@ -1,7 +1,7 @@
 .PHONY: install lint format typecheck test dev worker migrate schema ingest-sample data-report calendar openapi
 
 install:
-	uv sync
+	uv sync --extra kite
 
 lint:
 	uv run ruff check .

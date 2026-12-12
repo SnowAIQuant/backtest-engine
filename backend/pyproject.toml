@@ -24,6 +24,11 @@ dependencies = [
     "anthropic>=2.20.0",
 ]
 
+[project.optional-dependencies]
+kite = [
+    "kiteconnect>=5.2.2",
+]
+
 [dependency-groups]
 dev = [
     "pytest>=8.3",
@@ -59,7 +64,7 @@ plugins = ["pydantic.mypy"]
 files = ["app", "tests", "alembic", "scripts"]
 
 [[tool.mypy.overrides]]
-module = ["alembic.*", "yfinance.*"]
+module = ["alembic.*", "yfinance.*", "kiteconnect.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
