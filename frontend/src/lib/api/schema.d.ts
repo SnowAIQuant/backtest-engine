@@ -4,6 +4,31 @@
  */
 
 export interface paths {
+  "/ai/strategy-from-text": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Strategy From Text Endpoint
+     * @description Turn a description (or a change to ``current_spec``) into a validated spec.
+     *
+     *     The result is a proposal: the client shows it for review and the user accepts it before it
+     *     replaces anything. Errors: 429 over the per-user limits, 422 when the model can't produce a
+     *     valid spec (with the last problems) or declines, 502/503 when the AI service fails or isn't
+     *     configured.
+     */
+    post: operations["strategy_from_text_endpoint_ai_strategy_from_text_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/auth/login": {
     parameters: {
       query?: never;
@@ -353,6 +378,63 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    /** AiStrategyIn */
+    AiStrategyIn: {
+      /**
+       * Current Spec
+       * @description The spec to modify (follow-ups like 'add a 2% stop-loss')
+       */
+      current_spec?: {
+        [key: string]: unknown;
+      } | null;
+      /**
+       * Text
+       * @description The strategy in plain English, or a change to the current spec
+       */
+      text: string;
+    };
+    /** AiStrategyOut */
+    AiStrategyOut: {
+      /**
+       * Assumptions
+       * @description Choices the user didn't state, by spec path
+       */
+      assumptions: components["schemas"]["Problem"][];
+      /**
+       * Attempts
+       * @description Model calls used, including repairs
+       */
+      attempts: number;
+      /**
+       * Explanation
+       * @description The rules in plain English, or why nothing was built
+       */
+      explanation: string;
+      /** Model */
+      model: string;
+      /** Request Id */
+      request_id: number;
+      /**
+       * Spec
+       * @description A valid spec; null when unsupported
+       */
+      spec: {
+        [key: string]: unknown;
+      } | null;
+      /**
+       * Status
+       * @description ok: a valid spec to review; unsupported: nothing could be built
+       * @enum {string}
+       */
+      status: "ok" | "unsupported";
+      /**
+       * Unsupported
+       * @description Parts of the request the spec can't express
+       */
+      unsupported: string[];
+      /** Warnings */
+      warnings: components["schemas"]["Problem"][];
+    };
     /** BacktestIn */
     BacktestIn: {
       /**
@@ -978,6 +1060,39 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+  strategy_from_text_endpoint_ai_strategy_from_text_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AiStrategyIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AiStrategyOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   login_auth_login_post: {
     parameters: {
       query?: never;

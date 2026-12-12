@@ -42,7 +42,7 @@ cd frontend && npm run gen:api    # writes src/lib/api/schema.d.ts
 | `/login`, `/signup` | Email + password |
 | `/strategies` | Your strategies, latest version, last change |
 | `/strategies/new` | Templates gallery (the `docs/examples` specs + a blank strategy) or upload a `.json`, then the rule builder; create, or save & run |
-| `/strategies/[id]` | The rule builder on the latest version: save as a new version, run (saving first if changed), version history (open an old version, or restore it as a new one), delete, the strategy's runs |
+| `/strategies/[id]` | Rules / Visual / JSON editors on the latest version: save as a new version, run (saving first if changed), version history (open an old version, or restore it as a new one), delete, the strategy's runs |
 | `/backtests` | All runs with status badges (icon + label), live progress |
 | `/backtests/[id]` | Progress or failure, then results: stat cards, equity vs benchmark with drawdown, price chart with trade markers, monthly heatmap, all metrics, trades table |
 | `/learn`, `/settings` | Placeholder; theme and account |
@@ -84,6 +84,77 @@ grow into a group) change exactly the edited values; nesting stops at 3; server 
 show next to their field; path helpers; the summary text; the template copies. The API is
 faked in `src/test/setup.ts` (`src/test/indicators.json` is the registry as `/indicators`
 returns it).
+
+## Visual editor (`src/components/visual/`, `src/lib/graph/`)
+
+The strategy page has three tabs on one draft: **Rules**, **Visual** (React Flow,
+`@xyflow/react` v13) and **JSON**.
+
+- **Nodes:** Price, Indicator (param fields from the registry), Number, Compare (operator),
+  Logic (AND / OR / NOT), Entry long, Entry short, Exit (long / short inputs), and Settings
+  (name, stops/targets, sizing, session; instruments and backtest dates are edited in Rules).
+  Edges carry values from operands into Compare, and true/false from Compare and Logic into
+  Logic and the entry/exit nodes. A value may feed several comparisons; it is written into
+  each place in the spec.
+- **Conversion** (`lib/graph/convert.ts`, pure): `specToGraph(spec)` and `graphToSpec(graph)`.
+  Each node keeps its spec fragment with its child slots set to null, and children come from
+  edges, so `graphToSpec(specToGraph(spec)).spec` is the same JSON text for any input,
+  including unknown nodes (shown as JSON nodes) and odd key order. `graphToSpec` always
+  produces a spec, plus structural problems (missing inputs, loops, unconnected nodes) and
+  which node owns each spec path, used to put server errors on the right node.
+- **Layout:** dagre, left to right (operands → Compare → Logic → entry/exit, Settings on the
+  right). A graph built from a spec is laid out again once React Flow has measured the nodes;
+  "Tidy" re-runs it.
+- **Connections** (`lib/graph/connect.ts`): a value can't go into a condition input or the
+  reverse; no loops, no self-links, NOT takes one input. A rejected drag shows why above the
+  canvas. Connecting to a used input replaces it; Logic nodes grow a free input and renumber
+  after a removal.
+- **Undo/redo** (`lib/graph/history.ts`): buttons and Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z, Ctrl/Cmd+Y.
+  Typing into one field merges into one step; drags are one step. Plus minimap, zoom
+  controls, and Backspace/Delete to remove (entry/exit/settings can't be deleted).
+- **Switching tabs** never loses data. The Visual tab keeps its graph (positions, unconnected
+  nodes, undo history) while the spec is still the one it produced. After an edit in Rules or
+  JSON it rebuilds the graph from the spec. Unconnected nodes aren't part of the spec, so they
+  don't survive that (the canvas warns about them).
+
+**Tests:** `lib/graph/convert.test.ts` covers round trips of every example and odd shapes,
+node structure, layout order, fan-out, missing inputs, adding and removing rules, Logic
+renumbering, AND→NOT, error ownership, connection rules and undo/redo. The builder tests
+switch Rules → Visual → JSON → Rules for every example and save identical JSON, edit a node
+and check Rules and undo/redo, and check that server errors appear on the right node. React
+Flow runs in jsdom with the stubs in `src/test/setup.ts`.
+
+## Describe your strategy (`src/components/ai/`)
+
+A **Describe your strategy** box sits above the editors on the strategy pages, and above the
+templates on the new-strategy page. It posts to `/ai/strategy-from-text` (see [ai.md](ai.md)).
+
+**Follow-ups.** "Change this strategy" (the default when there is one) sends the current
+draft as `current_spec`, so follow-ups like "add a 2% stop-loss" edit it. While a proposal is
+open, the box refines the proposal instead. "Start over" sends no spec.
+
+**The review state** (`review.tsx`):
+
+- The proposal is shown read-only in the rule builder, inside a disabled `<fieldset>`.
+- Above it are the explanation and a **Changes** list (summary lines before → after).
+- **Assumptions** are highlighted, numbered, in amber. Each one is also outlined on the
+  field or section it concerns (`data-ai-assumption`, via `findAt` in `lib/spec/dom.ts`;
+  sections carry `data-path` for their top-level key), and clicking one scrolls there.
+- Parts that couldn't be expressed are listed in red, plus any warnings.
+- Saving and running are disabled, and the side summary shows the proposal, until the user
+  picks **Accept** (replaces the draft, still unsaved) or **Discard**.
+- An "unsupported" answer only shows its reason in the box.
+
+Nothing is saved or run automatically.
+
+**Tests:** `src/components/ai/ai.test.tsx` (the fake API's `fakeApi.ai`) covers:
+
+- a follow-up sends the draft and shows review, changes and highlights;
+- nothing can be saved during review, and Accept applies the proposal;
+- Discard keeps the draft;
+- refining sends the proposal, and Start over sends no spec;
+- unsupported answers and errors;
+- a from-scratch proposal on a new strategy.
 
 ## Results page
 

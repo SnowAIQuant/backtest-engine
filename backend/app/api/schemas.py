@@ -49,6 +49,34 @@ class SpecIn(BaseModel):
     spec: dict[str, Any] = Field(description="A strategy spec (see GET /spec/schema)")
 
 
+# ---------------------------------------------------------------- ai
+
+
+class AiStrategyIn(BaseModel):
+    text: str = Field(
+        min_length=3,
+        max_length=4000,
+        description="The strategy in plain English, or a change to the current spec",
+    )
+    current_spec: dict[str, Any] | None = Field(
+        default=None, description="The spec to modify (follow-ups like 'add a 2% stop-loss')"
+    )
+
+
+class AiStrategyOut(BaseModel):
+    status: Literal["ok", "unsupported"] = Field(
+        description="ok: a valid spec to review; unsupported: nothing could be built"
+    )
+    spec: dict[str, Any] | None = Field(description="A valid spec; null when unsupported")
+    explanation: str = Field(description="The rules in plain English, or why nothing was built")
+    assumptions: list[Problem] = Field(description="Choices the user didn't state, by spec path")
+    unsupported: list[str] = Field(description="Parts of the request the spec can't express")
+    warnings: list[Problem]
+    model: str
+    attempts: int = Field(description="Model calls used, including repairs")
+    request_id: int
+
+
 # ---------------------------------------------------------------- strategies
 
 

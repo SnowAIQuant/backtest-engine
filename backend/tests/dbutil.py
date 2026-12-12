@@ -15,7 +15,7 @@ from app.core.config import get_settings
 
 BACKEND = Path(__file__).resolve().parents[1]
 
-APP_TABLES = "backtest_results, backtest_runs, strategy_versions, strategies, users"
+APP_TABLES = "ai_requests, backtest_results, backtest_runs, strategy_versions, strategies, users"
 DATA_TABLES = "corporate_actions, ohlcv, instruments"
 
 

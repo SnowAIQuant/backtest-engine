@@ -125,7 +125,7 @@ export function InstrumentsSection() {
         <FieldProblems path={["universe", "instruments"]} />
         <FieldProblems path={["universe"]} />
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 @sm:grid-cols-2">
         <SelectField path={["universe", "segment"]} label="Segment" options={SEGMENTS} />
         <SelectField
           path={["timeframe"]}
@@ -213,7 +213,7 @@ export function StopsSection() {
   const intraday = segment === "equity_intraday";
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-4 @lg:grid-cols-2">
         <DistanceEditor
           path={["exit", "stop_loss"]}
           label="Stop loss"
@@ -338,7 +338,7 @@ export function SessionSection() {
         </p>
       )}
       {on && (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-3 @sm:grid-cols-2 @2xl:grid-cols-4">
           <TextField
             path={["session", "trading_window", "start"]}
             label="Signals from (IST)"
@@ -364,7 +364,7 @@ export function SessionSection() {
           />
           <FieldProblems
             path={["session", "trading_window"]}
-            className="sm:col-span-2 lg:col-span-4"
+            className="@sm:col-span-2 @2xl:col-span-4"
           />
         </div>
       )}
@@ -381,7 +381,7 @@ export function BacktestSection() {
   const profiles = useChargesProfiles();
   const slipType = isObject(slippage) ? String(slippage.type) : "";
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="grid gap-3 @sm:grid-cols-2 @2xl:grid-cols-3">
       <TextField path={["backtest", "start_date"]} label="Start date" type="date" />
       <TextField path={["backtest", "end_date"]} label="End date" type="date" />
       <NumberField
@@ -416,10 +416,10 @@ export function BacktestSection() {
         path={["backtest", "charges_profile"]}
         label="Charges"
         options={(profiles.data ?? []).map((p) => [p.name, p.description || p.name] as const)}
-        className="sm:col-span-2"
+        className="@sm:col-span-2"
       />
-      <FieldProblems path={["backtest", "slippage"]} className="sm:col-span-full" />
-      <FieldProblems path={["backtest"]} className="sm:col-span-full" />
+      <FieldProblems path={["backtest", "slippage"]} className="@sm:col-span-full" />
+      <FieldProblems path={["backtest"]} className="@sm:col-span-full" />
     </div>
   );
 }

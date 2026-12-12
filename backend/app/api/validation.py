@@ -39,6 +39,14 @@ def parse_location(location: str) -> Path:
     return [int(i) if i else key for key, i in _INDEX.findall(location)]
 
 
+def format_location(path: Path) -> str:
+    """['entry', 'long', 'conditions', 0] -> 'entry.long.conditions[0]' (inverse of the above)."""
+    out = ""
+    for part in path:
+        out += f"[{part}]" if isinstance(part, int) else (f".{part}" if out else part)
+    return out
+
+
 def _split(problem: str) -> tuple[Path, str]:
     where, sep, message = problem.partition(": ")
     if not sep or " " in where:

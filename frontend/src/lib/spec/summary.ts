@@ -149,3 +149,18 @@ export function summarize(spec: unknown): SummaryLine[] {
   }
   return lines;
 }
+
+export type SummaryChange = { label: string; before: string | null; after: string | null };
+
+/** Summary lines that differ between two specs (added, removed or changed), by label. */
+export function summaryChanges(before: unknown, after: unknown): SummaryChange[] {
+  const a = new Map(summarize(before).map((l) => [l.label, l.text]));
+  const b = new Map(summarize(after).map((l) => [l.label, l.text]));
+  const out: SummaryChange[] = [];
+  for (const [label, text] of b) {
+    const old = a.get(label) ?? null;
+    if (old !== text) out.push({ label, before: old, after: text });
+  }
+  for (const [label, text] of a) if (!b.has(label)) out.push({ label, before: text, after: null });
+  return out;
+}

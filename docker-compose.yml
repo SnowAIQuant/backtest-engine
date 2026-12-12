@@ -5,6 +5,8 @@ x-backend-env: &backend-env
   CORS_ORIGINS: ${CORS_ORIGINS:-["http://localhost:3000"]}
   JWT_SECRET: ${JWT_SECRET:-dev-insecure-secret-change-me}
   RISK_FREE_RATE: ${RISK_FREE_RATE:-0.065}
+  ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+  ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-claude-opus-5-5}
 
 services:
   db:

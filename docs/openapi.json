@@ -1,6 +1,115 @@
 {
   "components": {
     "schemas": {
+      "AiStrategyIn": {
+        "properties": {
+          "current_spec": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The spec to modify (follow-ups like 'add a 2% stop-loss')",
+            "title": "Current Spec"
+          },
+          "text": {
+            "description": "The strategy in plain English, or a change to the current spec",
+            "maxLength": 4000,
+            "minLength": 3,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "AiStrategyIn",
+        "type": "object"
+      },
+      "AiStrategyOut": {
+        "properties": {
+          "assumptions": {
+            "description": "Choices the user didn't state, by spec path",
+            "items": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "title": "Assumptions",
+            "type": "array"
+          },
+          "attempts": {
+            "description": "Model calls used, including repairs",
+            "title": "Attempts",
+            "type": "integer"
+          },
+          "explanation": {
+            "description": "The rules in plain English, or why nothing was built",
+            "title": "Explanation",
+            "type": "string"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "integer"
+          },
+          "spec": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A valid spec; null when unsupported",
+            "title": "Spec"
+          },
+          "status": {
+            "description": "ok: a valid spec to review; unsupported: nothing could be built",
+            "enum": [
+              "ok",
+              "unsupported"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "unsupported": {
+            "description": "Parts of the request the spec can't express",
+            "items": {
+              "type": "string"
+            },
+            "title": "Unsupported",
+            "type": "array"
+          },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "status",
+          "spec",
+          "explanation",
+          "assumptions",
+          "unsupported",
+          "warnings",
+          "model",
+          "attempts",
+          "request_id"
+        ],
+        "title": "AiStrategyOut",
+        "type": "object"
+      },
       "BacktestIn": {
         "properties": {
           "benchmark": {
@@ -1756,6 +1865,53 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/ai/strategy-from-text": {
+      "post": {
+        "description": "Turn a description (or a change to ``current_spec``) into a validated spec.\n\nThe result is a proposal: the client shows it for review and the user accepts it before it\nreplaces anything. Errors: 429 over the per-user limits, 422 when the model can't produce a\nvalid spec (with the last problems) or declines, 502/503 when the AI service fails or isn't\nconfigured.",
+        "operationId": "strategy_from_text_endpoint_ai_strategy_from_text_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiStrategyIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiStrategyOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Strategy From Text Endpoint",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
     "/auth/login": {
       "post": {
         "operationId": "login_auth_login_post",

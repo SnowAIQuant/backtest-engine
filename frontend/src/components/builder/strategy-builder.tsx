@@ -3,13 +3,17 @@
 import { CheckCircle2, CircleDashed, Loader2, Save, TriangleAlert } from "lucide-react";
 import { useCallback, useRef, useState } from "react";
 
+import { AiAssistant } from "@/components/ai/assistant";
+import { AiReview } from "@/components/ai/review";
 import { RuleBuilder } from "@/components/builder/rule-builder";
+import { type VisualCache, VisualEditor } from "@/components/visual/visual-editor";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { useDebounced } from "@/hooks/use-debounced";
-import { ApiError, type Problem } from "@/lib/api/client";
+import { type AiProposal, ApiError, type Problem } from "@/lib/api/client";
 import { useIndicators, useValidation } from "@/lib/queries";
+import { jumpTo } from "@/lib/spec/dom";
 import { jsonEqual } from "@/lib/spec/equal";
 import type { Indicator } from "@/lib/spec/model";
 import type { JsonObject } from "@/lib/spec/path";
@@ -19,22 +23,10 @@ import { cn } from "@/lib/utils";
 
 export type BuilderState = { spec: JsonObject; valid: boolean; dirty: boolean };
 
-/** Scroll to and focus the control for `path` in `root`, or its closest rendered ancestor. */
-function jumpTo(root: HTMLElement | null, path: Problem["path"]) {
-  if (!root) return;
-  for (let n = path.length; n >= 0; n--) {
-    const key = CSS.escape(JSON.stringify(path.slice(0, n)));
-    const el =
-      root.querySelector<HTMLElement>(`[data-field="${key}"]`) ??
-      root.querySelector<HTMLElement>(`[data-path="${key}"]`);
-    if (el) {
-      el.scrollIntoView({ behavior: "smooth", block: "center" });
-      if (el instanceof HTMLInputElement || el instanceof HTMLSelectElement) {
-        el.focus({ preventScroll: true });
-      }
-      return;
-    }
-  }
+type Proposal = AiProposal & { spec: JsonObject };
+
+function asProposal(p: AiProposal | null | undefined): Proposal | null {
+  return p?.status === "ok" && p.spec ? { ...p, spec: p.spec as JsonObject } : null;
 }
 
 function ProblemList({
@@ -113,6 +105,7 @@ export function StrategyBuilder({
   onSave,
   side,
   banner,
+  initialProposal,
 }: {
   initial: JsonObject;
   /** The last saved spec, to tell whether there are unsaved changes. */
@@ -122,9 +115,16 @@ export function StrategyBuilder({
   /** More panels for the side column (run form, versions), given the current state. */
   side?: (state: BuilderState & { save: () => Promise<unknown> }) => React.ReactNode;
   banner?: React.ReactNode;
+  /** A proposal written from scratch before the builder opened (new strategy page). */
+  initialProposal?: AiProposal | null;
 }) {
   const [spec, setSpec] = useState(initial);
-  const [tab, setTab] = useState<"form" | "json">("form");
+  const [review, setReview] = useState<Proposal | null>(() => asProposal(initialProposal));
+  // on a new strategy written by the AI, the draft is a blank placeholder until accepted
+  const [placeholder, setPlaceholder] = useState(!!asProposal(initialProposal));
+  const [tab, setTab] = useState<"rules" | "visual" | "json">("rules");
+  // the visual tab's graph and undo history, kept while another tab is shown
+  const [visualCache, setVisualCache] = useState<VisualCache | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<{ message: string; problems: Problem[] } | null>(null);
@@ -159,49 +159,98 @@ export function StrategyBuilder({
     }
   }
 
-  const summary = summarize(spec);
+  const summary = summarize(review ? review.spec : spec);
 
   return (
-    <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
+    <div
+      className={cn(
+        "grid items-start gap-6",
+        tab === "visual" && !review ? "grid-cols-1" : "xl:grid-cols-[minmax(0,1fr)_380px]",
+      )}
+    >
       <div ref={root} className="flex min-w-0 flex-col gap-4">
         {banner}
-        <div
-          role="tablist"
-          aria-label="Editor"
-          className="bg-muted inline-flex self-start rounded-lg p-0.5"
-        >
-          {(["form", "json"] as const).map((t) => (
-            <button
-              key={t}
-              role="tab"
-              type="button"
-              aria-selected={tab === t}
-              onClick={() => setTab(t)}
-              className={cn(
-                "rounded-md px-3 py-1 text-sm",
-                tab === t ? "bg-background shadow-sm" : "text-muted-foreground",
-              )}
-            >
-              {t === "form" ? "Builder" : "JSON"}
-            </button>
-          ))}
-        </div>
-        {tab === "form" ? (
-          <RuleBuilder
-            spec={spec}
-            onChange={change}
+        <AiAssistant
+          base={review ? review.spec : placeholder ? null : spec}
+          reviewing={!!review}
+          onProposal={(p) => setReview(asProposal(p))}
+        />
+        {review ? (
+          <AiReview
+            proposal={review}
+            current={placeholder ? null : spec}
             indicators={(indicators.data ?? []) as Indicator[]}
-            problems={errors}
+            onAccept={() => {
+              const next = review.spec;
+              setReview(null);
+              setPlaceholder(false);
+              change(() => next);
+            }}
+            onDiscard={() => setReview(null)}
           />
         ) : (
-          <JsonTab spec={spec} onChange={(s) => change(() => s)} />
+          <>
+            <div
+              role="tablist"
+              aria-label="Editor"
+              className="bg-muted inline-flex self-start rounded-lg p-0.5"
+            >
+              {(
+                [
+                  ["rules", "Rules"],
+                  ["visual", "Visual"],
+                  ["json", "JSON"],
+                ] as const
+              ).map(([t, label]) => (
+                <button
+                  key={t}
+                  role="tab"
+                  type="button"
+                  aria-selected={tab === t}
+                  onClick={() => setTab(t)}
+                  className={cn(
+                    "rounded-md px-3 py-1 text-sm",
+                    tab === t ? "bg-background shadow-sm" : "text-muted-foreground",
+                  )}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            {tab === "rules" && (
+              <RuleBuilder
+                spec={spec}
+                onChange={change}
+                indicators={(indicators.data ?? []) as Indicator[]}
+                problems={errors}
+              />
+            )}
+            {tab === "visual" && (
+              <VisualEditor
+                spec={spec}
+                onChange={(s) => change(() => s)}
+                indicators={(indicators.data ?? []) as Indicator[]}
+                problems={errors}
+                cache={visualCache}
+                onCache={setVisualCache}
+              />
+            )}
+            {tab === "json" && <JsonTab spec={spec} onChange={(s) => change(() => s)} />}
+          </>
         )}
       </div>
 
-      <div className="flex flex-col gap-4 xl:sticky xl:top-4">
+      <div
+        className={cn(
+          "gap-4",
+          tab === "visual" && !review
+            ? "grid items-start md:grid-cols-2 2xl:grid-cols-4"
+            : "flex flex-col xl:sticky xl:top-4",
+        )}
+      >
         <Card>
           <CardHeader>
-            <CardTitle>Summary</CardTitle>
+            <CardTitle>{review ? "Summary of the proposal" : "Summary"}</CardTitle>
           </CardHeader>
           <CardContent>
             <dl className="flex flex-col gap-2 text-sm" aria-live="polite" data-testid="summary">
@@ -252,16 +301,23 @@ export function StrategyBuilder({
                 {saveError.message}
               </p>
             )}
+            {review && (
+              <p className="text-muted-foreground text-xs">
+                Accept or discard the AI proposal before saving or running.
+              </p>
+            )}
             <Button
               onClick={() => void save()}
-              disabled={saving || !dirty || (!!result && !result.valid && !checking)}
+              disabled={!!review || saving || !dirty || (!!result && !result.valid && !checking)}
             >
               <Save aria-hidden /> {saving ? "Saving…" : saveLabel}
             </Button>
           </CardContent>
         </Card>
 
-        {side?.({ spec, valid, dirty, save })}
+        <fieldset disabled={!!review} className="contents">
+          {side?.({ spec, valid, dirty, save })}
+        </fieldset>
       </div>
     </div>
   );

@@ -8,12 +8,21 @@ import { isObject, type JsonObject, type Path } from "@/lib/spec/path";
 const FIELD_OPTIONS = PRICE_FIELDS.map((f) => [f, f[0].toUpperCase() + f.slice(1)] as const);
 
 /** One side of a comparison: a price field, an indicator with its params, or a number. */
-export function OperandEditor({ path, side }: { path: Path; side: "left" | "right" }) {
+export function OperandEditor({
+  path,
+  side,
+  label,
+}: {
+  path: Path;
+  side: "left" | "right";
+  /** Accessible name prefix for the controls (default "Left" / "Right"). */
+  label?: string;
+}) {
   const { indicators, update } = useBuilder();
   const [operand] = useAt<JsonObject>(path);
   const o = isObject(operand) ? operand : {};
   const type = typeof o.type === "string" ? o.type : "";
-  const name = side === "left" ? "Left" : "Right";
+  const name = label ?? (side === "left" ? "Left" : "Right");
   const def = indicators.find((i) => i.name === o.ind);
 
   return (

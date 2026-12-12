@@ -21,15 +21,18 @@ function Section({
   n,
   title,
   description,
+  path,
   children,
 }: {
   n: number;
   title: string;
   description?: string;
+  /** The top-level spec key the section edits (lets errors and AI notes point at it). */
+  path?: string;
   children: React.ReactNode;
 }) {
   return (
-    <Card>
+    <Card data-path={path ? JSON.stringify([path]) : undefined}>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <span className="bg-muted text-muted-foreground tabular inline-flex size-6 items-center justify-center rounded-full text-xs">
@@ -39,7 +42,7 @@ function Section({
         </CardTitle>
         {description && <CardDescription>{description}</CardDescription>}
       </CardHeader>
-      <CardContent className="flex flex-col gap-5">{children}</CardContent>
+      <CardContent className="@container flex flex-col gap-5">{children}</CardContent>
     </Card>
   );
 }
@@ -141,11 +144,12 @@ export function RuleBuilder({
             <FieldProblems path={[]} className="md:col-span-2" />
           </CardContent>
         </Card>
-        <Section n={1} title="Instruments & timeframe">
+        <Section n={1} path="universe" title="Instruments & timeframe">
           <InstrumentsSection />
         </Section>
         <Section
           n={2}
+          path="entry"
           title="Entry conditions"
           description="Rules are checked at each bar's close, using only data up to that bar."
         >
@@ -153,6 +157,7 @@ export function RuleBuilder({
         </Section>
         <Section
           n={3}
+          path="exit"
           title="Exit conditions"
           description="Signal exits. Stops and targets below also close a trade; whichever comes first wins."
         >
@@ -167,6 +172,7 @@ export function RuleBuilder({
         </Section>
         <Section
           n={5}
+          path="sizing"
           title="Position sizing"
           description="Quantities round down to whole lots; no leverage."
         >
@@ -174,12 +180,13 @@ export function RuleBuilder({
         </Section>
         <Section
           n={6}
+          path="session"
           title="Session rules"
           description="Intraday only: when signals count and how many trades a day."
         >
           <SessionSection />
         </Section>
-        <Section n={7} title="Backtest settings">
+        <Section n={7} path="backtest" title="Backtest settings">
           <BacktestSection />
         </Section>
       </div>

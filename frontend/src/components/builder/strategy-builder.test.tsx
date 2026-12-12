@@ -149,3 +149,68 @@ describe("server problems", () => {
     expect(onSave).not.toHaveBeenCalled();
   });
 });
+
+describe("Rules ⇄ Visual tabs edit the same spec", () => {
+  const tab = (name: string) => screen.getByRole("tab", { name });
+
+  it.each(TEMPLATES.map((t) => [t.id]))(
+    "%s survives Rules → Visual → JSON → Rules unchanged",
+    async (id) => {
+      const original = template(id);
+      const { onSave, user } = renderBuilder(cloneSpec(original));
+      await user.click(tab("Visual"));
+      await waitFor(() => expect(document.querySelector(".react-flow")).not.toBeNull());
+      await user.click(tab("JSON"));
+      await user.click(tab("Rules"));
+      const saved = await save(user, onSave);
+      expect(JSON.stringify(saved)).toBe(JSON.stringify(original));
+    },
+  );
+
+  it("an edit in a node shows up in Rules, and undo takes it back", async () => {
+    const original = template("ema_crossover");
+    const { onSave, user } = renderBuilder(cloneSpec(original));
+    await user.click(tab("Visual"));
+    const ops = await screen.findAllByLabelText("Comparison");
+    expect(ops).toHaveLength(2);
+    // the entry comparison: crosses_above -> gt
+    const entryOp = ops.find((o) => (o as HTMLSelectElement).value === "crosses_above")!;
+    await user.selectOptions(entryOp, "gt");
+    expect(screen.getByTestId("summary")).toHaveTextContent("Buy when EMA(20) is above EMA(50)");
+    await user.click(tab("Rules"));
+    expect(field(["entry", "long", "op"])).toHaveValue("gt");
+    await user.click(tab("Visual"));
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    expect(screen.getByTestId("summary")).toHaveTextContent(
+      "Buy when EMA(20) crosses above EMA(50)",
+    );
+    await user.click(screen.getByRole("button", { name: "Redo" }));
+    expect(screen.getByTestId("summary")).toHaveTextContent("Buy when EMA(20) is above EMA(50)");
+    const saved = await save(user, onSave);
+    expect(JSON.stringify(saved)).toBe(
+      JSON.stringify(setIn(original, ["entry", "long", "op"], "gt")),
+    );
+  });
+
+  it("server problems appear on the node they belong to", async () => {
+    fakeApi.validate = () => ({
+      valid: false,
+      errors: [
+        {
+          path: ["entry", "long", "conditions", 1, "left", "params", "period"],
+          location: "entry.long.conditions[1].left.params.period",
+          message: "Input should be greater than or equal to 1",
+        },
+      ],
+      warnings: [],
+    });
+    const { user } = renderBuilder(cloneSpec(template("rsi_mean_reversion")));
+    await user.click(tab("Visual"));
+    await waitFor(() =>
+      expect(document.querySelector(".react-flow")).toHaveTextContent(
+        "Input should be greater than or equal to 1",
+      ),
+    );
+    expect(document.querySelector(".react-flow [aria-invalid=true]")).toHaveValue("2");
+  });
+});

@@ -18,22 +18,15 @@ from app.api.schemas import (
     VersionDetail,
     VersionOut,
 )
-from app.api.validation import Report, validate_spec
+from app.api.validation import Report, format_location, validate_spec
 from app.spec import dump_strategy
 from app.store.models import Strategy, StrategyVersion, User
 
 router = APIRouter(prefix="/strategies", tags=["strategies"])
 
 
-def _location(path: list[str | int]) -> str:
-    out = ""
-    for part in path:
-        out += f"[{part}]" if isinstance(part, int) else (f".{part}" if out else part)
-    return out
-
-
 def problems(items: list[tuple[list[str | int], str]]) -> list[Problem]:
-    return [Problem(path=p, location=_location(p), message=m) for p, m in items]
+    return [Problem(path=p, location=format_location(p), message=m) for p, m in items]
 
 
 def to_validation(report: Report) -> ValidationOut:

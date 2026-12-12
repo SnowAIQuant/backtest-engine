@@ -119,6 +119,14 @@ export function useStartBacktest() {
   });
 }
 
+/** Natural language -> a spec proposal (never saved or run by itself). */
+export function useAiStrategy() {
+  return useMutation({
+    mutationFn: (body: { text: string; current_spec?: Record<string, unknown> | null }) =>
+      call(api.POST("/ai/strategy-from-text", { body })),
+  });
+}
+
 export function useDeleteStrategy() {
   const client = useQueryClient();
   return useMutation({

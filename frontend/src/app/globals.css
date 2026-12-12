@@ -179,3 +179,10 @@
 .tabular {
   font-variant-numeric: tabular-nums;
 }
+
+/* Fields an AI proposal made assumptions about (see components/ai/review.tsx). */
+[data-ai-assumption] {
+  outline: 2px solid var(--color-amber-500);
+  outline-offset: 3px;
+  border-radius: 6px;
+}

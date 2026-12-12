@@ -5,12 +5,14 @@ import { ArrowLeft, FileUp } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
+import { AiAssistant } from "@/components/ai/assistant";
 import { StrategyBuilder } from "@/components/builder/strategy-builder";
 import { TemplatesGallery } from "@/components/builder/templates-gallery";
 import { PageHeader } from "@/components/page-header";
 import { RunCard } from "@/components/strategies/run-card";
 import { Button } from "@/components/ui/button";
-import { api, call } from "@/lib/api/client";
+import { type AiProposal, api, call } from "@/lib/api/client";
+import { blankSpec } from "@/lib/spec/model";
 import type { JsonObject } from "@/lib/spec/path";
 import { keys } from "@/lib/queries";
 
@@ -18,6 +20,7 @@ export function NewStrategy() {
   const router = useRouter();
   const client = useQueryClient();
   const [spec, setSpec] = useState<JsonObject | null>(null);
+  const [proposal, setProposal] = useState<AiProposal | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -47,7 +50,7 @@ export function NewStrategy() {
       <>
         <PageHeader
           title="New strategy"
-          description="Start from a template or a blank strategy, then edit it in the builder. You can also upload a spec, or paste one in the JSON tab."
+          description="Describe it in plain English, or start from a template, then edit it in the builder. You can also upload a spec, or paste one in the JSON tab."
           actions={
             <>
               <Button variant="outline" onClick={() => fileRef.current?.click()}>
@@ -68,7 +71,16 @@ export function NewStrategy() {
             {uploadError}
           </p>
         )}
-        <h2 className="mb-3 text-sm font-medium">Templates</h2>
+        <div className="mb-8 max-w-3xl">
+          <AiAssistant
+            base={null}
+            onProposal={(p) => {
+              setProposal(p);
+              setSpec(blankSpec()); // replaced if the proposal is accepted
+            }}
+          />
+        </div>
+        <h2 className="mb-3 text-sm font-medium">Or start from a template</h2>
         <TemplatesGallery onPick={setSpec} />
       </>
     );
@@ -80,13 +92,20 @@ export function NewStrategy() {
         title="New strategy"
         description="Changes are checked as you edit. Saving creates version 1."
         actions={
-          <Button variant="outline" onClick={() => setSpec(null)}>
+          <Button
+            variant="outline"
+            onClick={() => {
+              setSpec(null);
+              setProposal(null);
+            }}
+          >
             <ArrowLeft aria-hidden /> Templates
           </Button>
         }
       />
       <StrategyBuilder
         initial={spec}
+        initialProposal={proposal}
         saveLabel="Create strategy"
         onSave={(next) => create(next, "open")}
         side={({ spec: draft, valid, dirty }) => (

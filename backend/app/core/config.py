@@ -2,6 +2,7 @@
 
 from functools import lru_cache
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -33,6 +34,18 @@ class Settings(BaseSettings):
     max_bars_per_run: int = 1_000_000  # bars across all instruments, warm-up included
     max_concurrent_jobs_per_user: int = 2
     job_timeout_seconds: int = 300
+
+    # Natural-language strategies (app/ai). With no key the SDK's own credential lookup is
+    # used (e.g. an `ant auth login` profile); without any, /ai returns 503.
+    anthropic_api_key: SecretStr | None = None
+    anthropic_model: str = "claude-opus-5-5"
+    ai_effort: str = "medium"  # low | medium | high | xhigh | max; "" leaves it to the model
+    ai_refusal_fallback: bool = True  # server-side fallback model on a refusal (beta)
+    ai_max_tokens: int = 16000
+    ai_timeout_seconds: float = 180.0
+    ai_max_repairs: int = 2  # extra turns to fix a spec that fails validation
+    ai_requests_per_hour: int = 20  # per user
+    ai_requests_per_day: int = 100  # per user
 
 
 @lru_cache

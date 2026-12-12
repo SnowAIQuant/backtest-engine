@@ -129,3 +129,11 @@ Run against the `<db>_test` database with synthetic market data:
 - every limit, timeout and stale-run expiry, and enqueue failure;
 - **a real Celery worker** started in-process on its own Redis queue, running a job end to
   end. It is skipped if Redis is down.
+
+## AI
+
+`POST /ai/strategy-from-text`: `{text, current_spec?}` → a validated spec proposal with an
+explanation, assumptions (by spec path) and unsupported parts. It never saves or runs
+anything. It is rate-limited per user, and every request is logged in `ai_requests`. Details:
+[ai.md](ai.md).
+
