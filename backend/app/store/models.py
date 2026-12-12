@@ -1,4 +1,4 @@
-"""Application tables. Schema changes go through Alembic (migrations 0003, 0004)."""
+"""Application tables. Schema changes go through Alembic (migrations 0003-0005)."""
 
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ from typing import Any
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
+    Date,
     DateTime,
     Float,
     ForeignKey,
@@ -149,3 +150,73 @@ class AiRequest(Base):
     input_tokens: Mapped[int] = mapped_column(Integer, default=0)
     output_tokens: Mapped[int] = mapped_column(Integer, default=0)
     duration_ms: Mapped[int] = mapped_column(Integer, default=0)
+
+
+OPTIMISATION_KINDS = ("grid", "walk_forward")
+HOLDOUT_STATES = ("none", "hidden", "running", "revealed", "failed")
+
+
+class Optimisation(Base):
+    """A parameter search over one strategy version: a grid, or a walk-forward analysis.
+
+    ``params`` holds the request (ranges, objective, walk-forward settings, fill mode) and the
+    periods it was split into; ``result`` the outcome (best parameters, windows, combined
+    out-of-sample equity, warnings). The holdout result is kept apart and only computed when
+    the user asks for it.
+    """
+
+    __tablename__ = "optimisations"
+    __table_args__ = (
+        CheckConstraint(f"kind IN {OPTIMISATION_KINDS}", name="optimisations_kind"),
+        CheckConstraint(f"status IN {RUN_STATUSES}", name="optimisations_status"),
+        CheckConstraint(f"holdout_status IN {HOLDOUT_STATES}", name="optimisations_holdout"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    owner_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    strategy_version_id: Mapped[int] = mapped_column(
+        ForeignKey("strategy_versions.id", ondelete="CASCADE"), index=True
+    )
+    kind: Mapped[str] = mapped_column(String(16))
+    status: Mapped[str] = mapped_column(String(16), default="queued")
+    stage: Mapped[str] = mapped_column(String(32), default="queued")
+    params: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    result: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    holdout_status: Mapped[str] = mapped_column(String(16), default="none")
+    holdout_result: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
+    holdout_revealed_at: Mapped[dt.datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    created_at: Mapped[dt.datetime] = _now_column()
+    started_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    finished_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    version: Mapped[StrategyVersion] = relationship()
+    trials: Mapped[list[OptimisationTrial]] = relationship(
+        back_populates="optimisation",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        order_by="OptimisationTrial.id",
+    )
+
+
+class OptimisationTrial(Base):
+    """One parameter combination backtested over one period (``window`` -1 = the whole
+    optimisation period of a grid search; otherwise a walk-forward window's in-sample part)."""
+
+    __tablename__ = "optimisation_trials"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    optimisation_id: Mapped[int] = mapped_column(
+        ForeignKey("optimisations.id", ondelete="CASCADE"), index=True
+    )
+    window: Mapped[int] = mapped_column(Integer, default=-1)
+    values: Mapped[list[Any]] = mapped_column(JSONB)  # one value per range
+    start_date: Mapped[dt.date] = mapped_column(Date)
+    end_date: Mapped[dt.date] = mapped_column(Date)
+    status: Mapped[str] = mapped_column(String(16), default="queued")
+    metrics: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    optimisation: Mapped[Optimisation] = relationship(back_populates="trials")

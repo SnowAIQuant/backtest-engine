@@ -9,6 +9,7 @@ from app.api.ai import router as ai_router
 from app.api.auth import router as auth_router
 from app.api.backtests import router as backtests_router
 from app.api.health import router as health_router
+from app.api.optimisations import router as optimisations_router
 from app.api.reference import router as reference_router
 from app.api.strategies import router as strategies_router
 from app.core.config import get_settings
@@ -36,6 +37,7 @@ def create_app() -> FastAPI:
         backtests_router,
         reference_router,
         ai_router,
+        optimisations_router,
     ):
         app.include_router(router)
     return app

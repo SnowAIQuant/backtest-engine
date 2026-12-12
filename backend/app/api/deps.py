@@ -12,6 +12,7 @@ from app.core.db import get_db
 from app.core.security import decode_access_token
 from app.store.models import User
 from app.workers.jobs import Enqueue
+from app.workers.optimise_jobs import HoldoutEnqueue, OptimiseEnqueue
 
 DB = Annotated[Session, Depends(get_db)]
 
@@ -43,3 +44,19 @@ def get_enqueue() -> Enqueue:
 
 
 EnqueueDep = Annotated[Enqueue, Depends(get_enqueue)]
+
+
+def get_optimise_enqueue() -> OptimiseEnqueue:
+    from app.workers.tasks import enqueue_optimisation
+
+    return enqueue_optimisation
+
+
+def get_holdout_enqueue() -> HoldoutEnqueue:
+    from app.workers.tasks import enqueue_holdout
+
+    return enqueue_holdout
+
+
+OptimiseEnqueueDep = Annotated[OptimiseEnqueue, Depends(get_optimise_enqueue)]
+HoldoutEnqueueDep = Annotated[HoldoutEnqueue, Depends(get_holdout_enqueue)]

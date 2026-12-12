@@ -8,6 +8,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 from app.core.security import MAX_PASSWORD_BYTES
+from app.optimise.plan import OptimiseRequest
 
 # ---------------------------------------------------------------- auth
 
@@ -338,3 +339,57 @@ class PricesOut(BaseModel):
     low: list[float]
     close: list[float]
     volume: list[float]
+
+
+# ---------------------------------------------------------------- optimisations
+
+
+class OptimisationIn(OptimiseRequest):
+    """A grid search, or (with ``walk_forward``) a walk-forward analysis, of a saved version."""
+
+    strategy_id: int
+    version: int | None = Field(default=None, description="Defaults to the latest version")
+
+
+class HoldoutOut(BaseModel):
+    status: Literal["none", "hidden", "running", "revealed", "failed"]
+    start: dt.date | None
+    end: dt.date | None
+    result: dict[str, Any] | None = Field(description="Only once revealed")
+    revealed_at: dt.datetime | None
+    earlier_reveals: int = Field(
+        description="Holdouts of this strategy revealed before this one (any optimisation)"
+    )
+
+
+class OptimisationOut(BaseModel):
+    id: int
+    strategy_id: int
+    strategy_name: str
+    version: int
+    kind: Literal["grid", "walk_forward"]
+    status: RunStatus
+    stage: str
+    progress: float
+    trials_done: int
+    trials_total: int
+    error: str | None
+    created_at: dt.datetime
+    finished_at: dt.datetime | None
+    request: dict[str, Any] = Field(description="ranges, objective, fill_mode, holdout, windows")
+    periods: dict[str, Any] = Field(description="optimise, holdout and walk-forward windows")
+    skipped: list[str] = Field(description="Combinations left out because the spec rejects them")
+    result: dict[str, Any] | None
+    min_trades: int = Field(description="Below this many trades a result is flagged.")
+    holdout: HoldoutOut
+
+
+class TrialOut(BaseModel):
+    id: int
+    window: int = Field(description="-1 for a grid search; else the walk-forward window")
+    values: list[float | int]
+    start_date: dt.date
+    end_date: dt.date
+    status: RunStatus
+    metrics: dict[str, Any] | None
+    error: str | None

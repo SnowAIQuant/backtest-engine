@@ -1,12 +1,13 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { History, RotateCcw, Trash2 } from "lucide-react";
+import { History, RotateCcw, SlidersHorizontal, Trash2 } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { BacktestsTable } from "@/components/backtests/backtests-table";
 import { StrategyBuilder } from "@/components/builder/strategy-builder";
+import { LinkButton } from "@/components/link-button";
 import { ErrorNote, PageHeader } from "@/components/page-header";
 import { RunCard } from "@/components/strategies/run-card";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -140,17 +141,22 @@ export function StrategyDetail() {
         }
         description={s.description || undefined}
         actions={
-          <Button
-            variant="outline"
-            disabled={remove.isPending}
-            onClick={() => {
-              if (confirm(`Delete “${s.name}” with all its versions and backtests?`)) {
-                remove.mutate(id, { onSuccess: () => router.replace("/strategies") });
-              }
-            }}
-          >
-            <Trash2 aria-hidden /> Delete
-          </Button>
+          <>
+            <LinkButton variant="outline" href={`/strategies/${id}/optimise`}>
+              <SlidersHorizontal aria-hidden /> Optimise
+            </LinkButton>
+            <Button
+              variant="outline"
+              disabled={remove.isPending}
+              onClick={() => {
+                if (confirm(`Delete “${s.name}” with all its versions and backtests?`)) {
+                  remove.mutate(id, { onSuccess: () => router.replace("/strategies") });
+                }
+              }}
+            >
+              <Trash2 aria-hidden /> Delete
+            </Button>
+          </>
         }
       />
       <div className="flex flex-col gap-8">

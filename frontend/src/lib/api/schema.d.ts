@@ -255,6 +255,84 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/optimisations": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Optimisations */
+    get: operations["list_optimisations_optimisations_get"];
+    put?: never;
+    /**
+     * Create Optimisation
+     * @description Plan the trials (every combination x every in-sample period) and queue them; they run in
+     *     parallel, then the results are combined. The holdout, if any, is not touched.
+     */
+    post: operations["create_optimisation_optimisations_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/optimisations/{optimisation_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Optimisation */
+    get: operations["get_optimisation_optimisations__optimisation_id__get"];
+    put?: never;
+    post?: never;
+    /** Delete Optimisation */
+    delete: operations["delete_optimisation_optimisations__optimisation_id__delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/optimisations/{optimisation_id}/holdout": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Reveal Holdout
+     * @description Backtest the recommended parameters on the reserved holdout. Once seen, the holdout is
+     *     no longer unseen data: re-optimising after looking at it fits to it.
+     */
+    post: operations["reveal_holdout_optimisations__optimisation_id__holdout_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/optimisations/{optimisation_id}/trials": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Trials */
+    get: operations["list_trials_optimisations__optimisation_id__trials_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/spec/schema": {
     parameters: {
       query?: never;
@@ -580,6 +658,32 @@ export interface components {
       /** Detail */
       detail?: components["schemas"]["ValidationError"][];
     };
+    /** HoldoutOut */
+    HoldoutOut: {
+      /**
+       * Earlier Reveals
+       * @description Holdouts of this strategy revealed before this one (any optimisation)
+       */
+      earlier_reveals: number;
+      /** End */
+      end: string | null;
+      /**
+       * Result
+       * @description Only once revealed
+       */
+      result: {
+        [key: string]: unknown;
+      } | null;
+      /** Revealed At */
+      revealed_at: string | null;
+      /** Start */
+      start: string | null;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "none" | "hidden" | "running" | "revealed" | "failed";
+    };
     /** IndicatorOut */
     IndicatorOut: {
       /** Description */
@@ -688,6 +792,106 @@ export interface components {
       /** Years */
       years: number[];
     };
+    /**
+     * OptimisationIn
+     * @description A grid search, or (with ``walk_forward``) a walk-forward analysis, of a saved version.
+     */
+    OptimisationIn: {
+      /**
+       * Fill Mode
+       * @default next_open
+       * @enum {string}
+       */
+      fill_mode: "next_open" | "signal_close";
+      /**
+       * Holdout Percent
+       * @default 0
+       */
+      holdout_percent: number;
+      /**
+       * Objective
+       * @default sharpe
+       * @enum {string}
+       */
+      objective: "sharpe" | "cagr" | "total_return" | "calmar";
+      /** Ranges */
+      ranges: components["schemas"]["ParamRange"][];
+      /** Strategy Id */
+      strategy_id: number;
+      /**
+       * Version
+       * @description Defaults to the latest version
+       */
+      version?: number | null;
+      walk_forward?: components["schemas"]["WalkForward"] | null;
+    };
+    /** OptimisationOut */
+    OptimisationOut: {
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Error */
+      error: string | null;
+      /** Finished At */
+      finished_at: string | null;
+      holdout: components["schemas"]["HoldoutOut"];
+      /** Id */
+      id: number;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "grid" | "walk_forward";
+      /**
+       * Min Trades
+       * @description Below this many trades a result is flagged.
+       */
+      min_trades: number;
+      /**
+       * Periods
+       * @description optimise, holdout and walk-forward windows
+       */
+      periods: {
+        [key: string]: unknown;
+      };
+      /** Progress */
+      progress: number;
+      /**
+       * Request
+       * @description ranges, objective, fill_mode, holdout, windows
+       */
+      request: {
+        [key: string]: unknown;
+      };
+      /** Result */
+      result: {
+        [key: string]: unknown;
+      } | null;
+      /**
+       * Skipped
+       * @description Combinations left out because the spec rejects them
+       */
+      skipped: string[];
+      /** Stage */
+      stage: string;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "queued" | "running" | "succeeded" | "failed";
+      /** Strategy Id */
+      strategy_id: number;
+      /** Strategy Name */
+      strategy_name: string;
+      /** Trials Done */
+      trials_done: number;
+      /** Trials Total */
+      trials_total: number;
+      /** Version */
+      version: number;
+    };
     /** ParamOut */
     ParamOut: {
       /** Default */
@@ -701,6 +905,22 @@ export interface components {
        * @enum {string}
        */
       type: "int" | "float";
+    };
+    /** ParamRange */
+    ParamRange: {
+      /**
+       * Label
+       * @default
+       */
+      label: string;
+      /** Paths */
+      paths: (string | number)[][];
+      /** Start */
+      start: number;
+      /** Step */
+      step: number;
+      /** Stop */
+      stop: number;
     };
     /** PricesOut */
     PricesOut: {
@@ -993,6 +1213,39 @@ export interface components {
       /** Wins */
       wins: number;
     };
+    /** TrialOut */
+    TrialOut: {
+      /**
+       * End Date
+       * Format: date
+       */
+      end_date: string;
+      /** Error */
+      error: string | null;
+      /** Id */
+      id: number;
+      /** Metrics */
+      metrics: {
+        [key: string]: unknown;
+      } | null;
+      /**
+       * Start Date
+       * Format: date
+       */
+      start_date: string;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "queued" | "running" | "succeeded" | "failed";
+      /** Values */
+      values: number[];
+      /**
+       * Window
+       * @description -1 for a grid search; else the walk-forward window
+       */
+      window: number;
+    };
     /** UserOut */
     UserOut: {
       /**
@@ -1050,6 +1303,24 @@ export interface components {
       created_at: string;
       /** Version */
       version: number;
+    };
+    /** WalkForward */
+    WalkForward: {
+      /**
+       * Anchored
+       * @default false
+       */
+      anchored: boolean;
+      /**
+       * In Sample Percent
+       * @default 75
+       */
+      in_sample_percent: number;
+      /**
+       * Windows
+       * @default 4
+       */
+      windows: number;
     };
   };
   responses: never;
@@ -1458,6 +1729,195 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["InstrumentOut"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_optimisations_optimisations_get: {
+    parameters: {
+      query?: {
+        strategy_id?: number | null;
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OptimisationOut"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  create_optimisation_optimisations_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["OptimisationIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OptimisationOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  get_optimisation_optimisations__optimisation_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        optimisation_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OptimisationOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  delete_optimisation_optimisations__optimisation_id__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        optimisation_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  reveal_holdout_optimisations__optimisation_id__holdout_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        optimisation_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OptimisationOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_trials_optimisations__optimisation_id__trials_get: {
+    parameters: {
+      query?: {
+        window?: number | null;
+      };
+      header?: never;
+      path: {
+        optimisation_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TrialOut"][];
         };
       };
       /** @description Validation Error */

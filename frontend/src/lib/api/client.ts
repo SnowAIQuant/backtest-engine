@@ -12,6 +12,9 @@ export type StrategyDetail = Schemas["StrategyDetail"];
 export type Problem = Schemas["Problem"];
 export type Validation = Schemas["ValidationOut"];
 export type AiProposal = Schemas["AiStrategyOut"];
+export type Optimisation = Schemas["OptimisationOut"];
+export type OptimisationIn = Schemas["OptimisationIn"];
+export type Trial = Schemas["TrialOut"];
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 

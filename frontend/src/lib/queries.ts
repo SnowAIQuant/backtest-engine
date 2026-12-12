@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { api, call, type Run } from "@/lib/api/client";
+import { api, call, type Optimisation, type OptimisationIn, type Run } from "@/lib/api/client";
 
 const ACTIVE = new Set(["queued", "running"]);
 export const isActive = (run: Pick<Run, "status">) => ACTIVE.has(run.status);
@@ -17,6 +17,9 @@ export const keys = {
   results: (id: number) => ["backtest", id, "results"] as const,
   prices: (id: number, instrument: string) => ["backtest", id, "prices", instrument] as const,
   me: ["me"] as const,
+  optimisations: (strategyId: number) => ["optimisations", { strategyId }] as const,
+  optimisation: (id: number) => ["optimisation", id] as const,
+  trials: (id: number) => ["optimisation", id, "trials"] as const,
 };
 
 export function useMe() {
@@ -136,6 +139,81 @@ export function useDeleteStrategy() {
       void client.invalidateQueries({ queryKey: keys.strategies });
       void client.invalidateQueries({ queryKey: ["backtests"] });
     },
+  });
+}
+
+// ------------------------------------------------------------------ optimisation
+
+const optActive = (o: Optimisation) => ACTIVE.has(o.status) || o.holdout.status === "running";
+
+export function useOptimisations(strategyId: number) {
+  return useQuery({
+    queryKey: keys.optimisations(strategyId),
+    queryFn: () =>
+      call(api.GET("/optimisations", { params: { query: { strategy_id: strategyId } } })),
+    refetchInterval: (q) => (q.state.data?.some(optActive) ? 2000 : false),
+  });
+}
+
+/** One optimisation, polling while trials or the holdout test are running. */
+export function useOptimisation(id: number) {
+  return useQuery({
+    queryKey: keys.optimisation(id),
+    queryFn: () =>
+      call(
+        api.GET("/optimisations/{optimisation_id}", {
+          params: { path: { optimisation_id: id } },
+        }),
+      ),
+    refetchInterval: (q) => (q.state.data && !optActive(q.state.data) ? false : 1500),
+  });
+}
+
+export function useTrials(id: number, enabled: boolean) {
+  return useQuery({
+    queryKey: keys.trials(id),
+    enabled,
+    staleTime: Infinity, // only fetched once the optimisation has finished
+    queryFn: () =>
+      call(
+        api.GET("/optimisations/{optimisation_id}/trials", {
+          params: { path: { optimisation_id: id } },
+        }),
+      ),
+  });
+}
+
+export function useStartOptimisation() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: OptimisationIn) => call(api.POST("/optimisations", { body })),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["optimisations"] }),
+  });
+}
+
+export function useRevealHoldout(id: number) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      call(
+        api.POST("/optimisations/{optimisation_id}/holdout", {
+          params: { path: { optimisation_id: id } },
+        }),
+      ),
+    onSuccess: (o) => client.setQueryData(keys.optimisation(id), o),
+  });
+}
+
+export function useDeleteOptimisation() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) =>
+      call(
+        api.DELETE("/optimisations/{optimisation_id}", {
+          params: { path: { optimisation_id: id } },
+        }),
+      ),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["optimisations"] }),
   });
 }
 

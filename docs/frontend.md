@@ -170,6 +170,25 @@ Nothing is saved or run automatically.
 - **Trades:** sortable, filterable (search, instrument, side, wins/losses, exit reason), CSV
   export of the filtered rows (cells starting with `= + - @` are escaped).
 
+## Optimisation (`src/components/optimise/`, `src/lib/optimise/`)
+
+- **`/strategies/[id]/optimise`** (button on the strategy page): `candidateParams(spec)` lists
+  every number that can vary: indicator params (identical indicator uses linked into one
+  parameter with several paths), constants in rules, exit distances, time exit. Tick up to 4,
+  edit from/to/step (default ≈ ±50% in 5 steps), choose grid or walk-forward (windows,
+  in-sample %, anchored), objective and holdout %. The holdout dates and the backtest count
+  are shown live, using the same arithmetic as the server. Earlier optimisations are
+  listed below.
+- **`/optimisations/[id]`** polls until done, then shows the warnings (isolated peak, low
+  trades, edge, decay, unstable), the best/recommended values, for walk-forward the combined
+  out-of-sample curve and a per-window table (▲ = isolated peak), a two-parameter heatmap
+  (choose the axes when there are more; each cell is the best over the others; diverging
+  `--viz-pos/neg-*` scaled to the largest |value|; best ringed; `*` = too few trades), a
+  sortable table of all combinations, and the holdout card (hidden → confirm → reveal, with
+  a note if this strategy's holdout was revealed before).
+- Tests: `src/lib/optimise/params.test.ts`, `src/components/optimise/optimise.test.tsx`
+  (`fakeApi.routes` in `src/test/setup.ts` scripts any endpoint).
+
 ## Theme and colors
 
 - Light, dark or system (`src/lib/theme.ts`); an inline script sets the class before paint.

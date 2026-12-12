@@ -550,6 +550,85 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
+      "HoldoutOut": {
+        "properties": {
+          "earlier_reveals": {
+            "description": "Holdouts of this strategy revealed before this one (any optimisation)",
+            "title": "Earlier Reveals",
+            "type": "integer"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Only once revealed",
+            "title": "Result"
+          },
+          "revealed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revealed At"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          },
+          "status": {
+            "enum": [
+              "none",
+              "hidden",
+              "running",
+              "revealed",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "start",
+          "end",
+          "result",
+          "revealed_at",
+          "earlier_reveals"
+        ],
+        "title": "HoldoutOut",
+        "type": "object"
+      },
       "IndicatorOut": {
         "properties": {
           "description": {
@@ -894,6 +973,224 @@
         "title": "MonthlyReturns",
         "type": "object"
       },
+      "OptimisationIn": {
+        "description": "A grid search, or (with ``walk_forward``) a walk-forward analysis, of a saved version.",
+        "properties": {
+          "fill_mode": {
+            "default": "next_open",
+            "enum": [
+              "next_open",
+              "signal_close"
+            ],
+            "title": "Fill Mode",
+            "type": "string"
+          },
+          "holdout_percent": {
+            "default": 0,
+            "maximum": 50.0,
+            "minimum": 0.0,
+            "title": "Holdout Percent",
+            "type": "number"
+          },
+          "objective": {
+            "default": "sharpe",
+            "enum": [
+              "sharpe",
+              "cagr",
+              "total_return",
+              "calmar"
+            ],
+            "title": "Objective",
+            "type": "string"
+          },
+          "ranges": {
+            "items": {
+              "$ref": "#/components/schemas/ParamRange"
+            },
+            "maxItems": 4,
+            "minItems": 1,
+            "title": "Ranges",
+            "type": "array"
+          },
+          "strategy_id": {
+            "title": "Strategy Id",
+            "type": "integer"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Defaults to the latest version",
+            "title": "Version"
+          },
+          "walk_forward": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WalkForward"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "ranges",
+          "strategy_id"
+        ],
+        "title": "OptimisationIn",
+        "type": "object"
+      },
+      "OptimisationOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "holdout": {
+            "$ref": "#/components/schemas/HoldoutOut"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "grid",
+              "walk_forward"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "min_trades": {
+            "description": "Below this many trades a result is flagged.",
+            "title": "Min Trades",
+            "type": "integer"
+          },
+          "periods": {
+            "additionalProperties": true,
+            "description": "optimise, holdout and walk-forward windows",
+            "title": "Periods",
+            "type": "object"
+          },
+          "progress": {
+            "title": "Progress",
+            "type": "number"
+          },
+          "request": {
+            "additionalProperties": true,
+            "description": "ranges, objective, fill_mode, holdout, windows",
+            "title": "Request",
+            "type": "object"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          },
+          "skipped": {
+            "description": "Combinations left out because the spec rejects them",
+            "items": {
+              "type": "string"
+            },
+            "title": "Skipped",
+            "type": "array"
+          },
+          "stage": {
+            "title": "Stage",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "running",
+              "succeeded",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "strategy_id": {
+            "title": "Strategy Id",
+            "type": "integer"
+          },
+          "strategy_name": {
+            "title": "Strategy Name",
+            "type": "string"
+          },
+          "trials_done": {
+            "title": "Trials Done",
+            "type": "integer"
+          },
+          "trials_total": {
+            "title": "Trials Total",
+            "type": "integer"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "strategy_id",
+          "strategy_name",
+          "version",
+          "kind",
+          "status",
+          "stage",
+          "progress",
+          "trials_done",
+          "trials_total",
+          "error",
+          "created_at",
+          "finished_at",
+          "request",
+          "periods",
+          "skipped",
+          "result",
+          "min_trades",
+          "holdout"
+        ],
+        "title": "OptimisationOut",
+        "type": "object"
+      },
       "ParamOut": {
         "properties": {
           "default": {
@@ -938,6 +1235,56 @@
           "max"
         ],
         "title": "ParamOut",
+        "type": "object"
+      },
+      "ParamRange": {
+        "properties": {
+          "label": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Label",
+            "type": "string"
+          },
+          "paths": {
+            "items": {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "integer"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Paths",
+            "type": "array"
+          },
+          "start": {
+            "title": "Start",
+            "type": "number"
+          },
+          "step": {
+            "exclusiveMinimum": 0.0,
+            "title": "Step",
+            "type": "number"
+          },
+          "stop": {
+            "title": "Stop",
+            "type": "number"
+          }
+        },
+        "required": [
+          "paths",
+          "start",
+          "stop",
+          "step"
+        ],
+        "title": "ParamRange",
         "type": "object"
       },
       "PricesOut": {
@@ -1714,6 +2061,88 @@
         "title": "TradeStatsOut",
         "type": "object"
       },
+      "TrialOut": {
+        "properties": {
+          "end_date": {
+            "format": "date",
+            "title": "End Date",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "metrics": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Metrics"
+          },
+          "start_date": {
+            "format": "date",
+            "title": "Start Date",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "running",
+              "succeeded",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "values": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Values",
+            "type": "array"
+          },
+          "window": {
+            "description": "-1 for a grid search; else the walk-forward window",
+            "title": "Window",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "window",
+          "values",
+          "start_date",
+          "end_date",
+          "status",
+          "metrics",
+          "error"
+        ],
+        "title": "TrialOut",
+        "type": "object"
+      },
       "UserOut": {
         "properties": {
           "created_at": {
@@ -1849,6 +2278,31 @@
           "created_at"
         ],
         "title": "VersionOut",
+        "type": "object"
+      },
+      "WalkForward": {
+        "properties": {
+          "anchored": {
+            "default": false,
+            "title": "Anchored",
+            "type": "boolean"
+          },
+          "in_sample_percent": {
+            "default": 75,
+            "exclusiveMaximum": 100.0,
+            "exclusiveMinimum": 0.0,
+            "title": "In Sample Percent",
+            "type": "number"
+          },
+          "windows": {
+            "default": 4,
+            "maximum": 12.0,
+            "minimum": 1.0,
+            "title": "Windows",
+            "type": "integer"
+          }
+        },
+        "title": "WalkForward",
         "type": "object"
       }
     },
@@ -2538,6 +2992,321 @@
         "summary": "Instruments",
         "tags": [
           "reference"
+        ]
+      }
+    },
+    "/optimisations": {
+      "get": {
+        "operationId": "list_optimisations_optimisations_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "strategy_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Strategy Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/OptimisationOut"
+                  },
+                  "title": "Response List Optimisations Optimisations Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Optimisations",
+        "tags": [
+          "optimisations"
+        ]
+      },
+      "post": {
+        "description": "Plan the trials (every combination x every in-sample period) and queue them; they run in\nparallel, then the results are combined. The holdout, if any, is not touched.",
+        "operationId": "create_optimisation_optimisations_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OptimisationIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OptimisationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create Optimisation",
+        "tags": [
+          "optimisations"
+        ]
+      }
+    },
+    "/optimisations/{optimisation_id}": {
+      "delete": {
+        "operationId": "delete_optimisation_optimisations__optimisation_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "optimisation_id",
+            "required": true,
+            "schema": {
+              "title": "Optimisation Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete Optimisation",
+        "tags": [
+          "optimisations"
+        ]
+      },
+      "get": {
+        "operationId": "get_optimisation_optimisations__optimisation_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "optimisation_id",
+            "required": true,
+            "schema": {
+              "title": "Optimisation Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OptimisationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Optimisation",
+        "tags": [
+          "optimisations"
+        ]
+      }
+    },
+    "/optimisations/{optimisation_id}/holdout": {
+      "post": {
+        "description": "Backtest the recommended parameters on the reserved holdout. Once seen, the holdout is\nno longer unseen data: re-optimising after looking at it fits to it.",
+        "operationId": "reveal_holdout_optimisations__optimisation_id__holdout_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "optimisation_id",
+            "required": true,
+            "schema": {
+              "title": "Optimisation Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OptimisationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Reveal Holdout",
+        "tags": [
+          "optimisations"
+        ]
+      }
+    },
+    "/optimisations/{optimisation_id}/trials": {
+      "get": {
+        "operationId": "list_trials_optimisations__optimisation_id__trials_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "optimisation_id",
+            "required": true,
+            "schema": {
+              "title": "Optimisation Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "window",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Window"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TrialOut"
+                  },
+                  "title": "Response List Trials Optimisations  Optimisation Id  Trials Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Trials",
+        "tags": [
+          "optimisations"
         ]
       }
     },

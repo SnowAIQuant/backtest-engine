@@ -35,6 +35,11 @@ class Settings(BaseSettings):
     max_concurrent_jobs_per_user: int = 2
     job_timeout_seconds: int = 300
 
+    # Optimisation (app/optimise): trials across all windows, and when results are trusted.
+    max_optimisation_trials: int = 400
+    max_concurrent_optimisations_per_user: int = 1
+    min_trades_to_trust: int = 30  # fewer trades than this gets a "too few trades" warning
+
     # Natural-language strategies (app/ai). With no key the SDK's own credential lookup is
     # used (e.g. an `ant auth login` profile); without any, /ai returns 503.
     anthropic_api_key: SecretStr | None = None

@@ -137,3 +137,19 @@ explanation, assumptions (by spec path) and unsupported parts. It never saves or
 anything. It is rate-limited per user, and every request is logged in `ai_requests`. Details:
 [ai.md](ai.md).
 
+
+## Optimisations
+
+See `docs/optimisation.md` for the method.
+
+| Method | Path | |
+|---|---|---|
+| POST | `/optimisations` | `{strategy_id, version?, ranges[1-4]: {label, paths, start, stop, step}, objective, fill_mode, holdout_percent 0-50, walk_forward?: {windows, in_sample_percent, anchored}}` → 202 `OptimisationOut`. 422: bad ranges/periods or over `MAX_OPTIMISATION_TRIALS`; 429: one already running (`MAX_CONCURRENT_OPTIMISATIONS_PER_USER`); 503: broker down |
+| GET | `/optimisations?strategy_id=` | newest first |
+| GET | `/optimisations/{id}` | status, progress, `periods`, `skipped`, `result` (best, warnings, windows, out_of_sample, out_of_sample_equity, efficiency), `min_trades`, `holdout` (result only once revealed) |
+| GET | `/optimisations/{id}/trials?window=` | every backtest with its values and metrics |
+| POST | `/optimisations/{id}/holdout` | reveal: backtest the recommended values on the holdout (409 if not finished or no holdout; repeat calls are no-ops) |
+| DELETE | `/optimisations/{id}` | 204 |
+
+Other users' optimisations are 404. Tests: `tests/api/test_optimisations.py`,
+`tests/optimise/`.
