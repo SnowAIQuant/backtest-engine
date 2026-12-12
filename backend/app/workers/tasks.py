@@ -7,6 +7,7 @@ from celery import chord, group
 from app.core.config import get_settings
 from app.workers.celery_app import celery_app
 from app.workers.jobs import execute_run
+from app.workers.kite_jobs import TIME_LIMIT, run_download
 from app.workers.optimise_jobs import finalize, reveal_holdout, run_trial
 
 _timeout = get_settings().job_timeout_seconds
@@ -52,3 +53,12 @@ def enqueue_optimisation(optimisation_id: int, trial_ids: list[int]) -> str:
 
 def enqueue_holdout(optimisation_id: int) -> str:
     return str(optimise_holdout_task.delay(optimisation_id).id)
+
+
+@celery_app.task(name="kite.download", soft_time_limit=TIME_LIMIT, time_limit=TIME_LIMIT + 60)
+def kite_download_task(user_id: int, symbols: list[str], timeframe: str, start: str) -> str:
+    return run_download(user_id, symbols, timeframe, start)
+
+
+def enqueue_kite_download(user_id: int, symbols: list[str], timeframe: str, start: str) -> str:
+    return str(kite_download_task.delay(user_id, symbols, timeframe, start).id)

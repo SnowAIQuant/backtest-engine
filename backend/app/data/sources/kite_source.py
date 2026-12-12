@@ -1,9 +1,14 @@
 """Zerodha Kite Connect historical candles (needs a Kite Connect subscription).
 
-Kite returns raw (unadjusted) OHLCV stamped at each bar's open in IST, which is what the
-``ohlcv`` table stores; daily candles are stamped 00:00 IST and moved to the 09:15 session
-open like every other source. Kite has no corporate-action feed: splits and dividends come
-from another source (``ingest --actions-from yahoo``).
+Candles are stamped at each bar's open in IST; daily ones are stamped 00:00 IST and moved to the
+09:15 session open like every other source.
+
+Kite serves prices ALREADY adjusted for splits and bonuses (and, per its forum, rights issues,
+demergers and large dividends), and has no corporate-action feed. ``ohlcv`` stores raw prices,
+so ``unadjust`` reverses the splits with Yahoo's list, and that same list is stored with the
+bars: reading them adjusted gives back exactly Kite's series. Kite can take some days to adjust
+after a split, so each split is first checked against the prices around its date. Adjustments
+other than splits and bonuses stay in the prices.
 
 Long ranges are fetched in chunks no larger than Kite allows per interval, at most
 ``KITE_REQUESTS_PER_SECOND`` requests per second, retrying transient errors.
@@ -16,11 +21,13 @@ import time
 from collections.abc import Callable, Iterator
 from typing import Any
 
+import numpy as np
 import pandas as pd
 
 from app.data.calendar import IST, SESSION_OPEN
 from app.data.sources.base import DataSource, FetchRequest, FetchResult
-from app.data.types import InstrumentInfo, normalize_bars
+from app.data.sources.yfinance_source import ActionsLoader, yahoo_actions
+from app.data.types import PRICE_COLUMNS, CorporateAction, InstrumentInfo, normalize_bars
 
 INTERVALS = {
     "1m": "minute",
@@ -42,6 +49,7 @@ MAX_DAYS = {
     "day": 2000,
 }
 RETRIES = 3
+SETTLED = dt.time(16, 0)  # today's bars are final after this (IST)
 TRANSIENT = ("NetworkException", "DataException", "GeneralException")
 
 
@@ -84,7 +92,10 @@ class KiteSource(DataSource):
         requests_per_second: float = 3.0,
         sleep: Callable[[float], None] = time.sleep,
         clock: Callable[[], float] = time.monotonic,
+        actions: ActionsLoader = yahoo_actions,
+        now: Callable[[], dt.datetime] = lambda: dt.datetime.now(IST),
     ) -> None:
+        self._actions, self._now = actions, now
         self.client = client
         self._gap = 1.0 / requests_per_second
         self._sleep, self._clock = sleep, clock
@@ -120,11 +131,17 @@ class KiteSource(DataSource):
             raise LookupError(f"{exchange}:{name} is not an equity or index on Kite")
         return rows[0]
 
+    def info(self, symbol: str) -> InstrumentInfo:
+        return instrument_info(self.find(symbol))
+
     def fetch(self, request: FetchRequest) -> FetchResult:
         self.check_timeframe(request.timeframe)
         row = self.find(request.symbol)
         interval = INTERVALS[request.timeframe]
-        end = request.end or dt.datetime.now(IST).date()
+        now = self._now().astimezone(IST)
+        # never store a half-finished day
+        settled = now.date() if now.time() >= SETTLED else now.date() - dt.timedelta(days=1)
+        end = min(request.end or settled, settled)
         candles: list[dict[str, Any]] = []
         for a, b in chunks(request.start, end, MAX_DAYS[interval]):
             candles += self._call(
@@ -136,9 +153,48 @@ class KiteSource(DataSource):
             )
         if not candles:
             raise ValueError(f"Kite returned no {request.timeframe} bars for {request.symbol}")
+        info = instrument_info(row)
+        try:
+            actions = self._actions(info)
+        except Exception as exc:
+            raise ValueError(
+                f"couldn't get the split history of {info.key} from Yahoo, so its prices can't be "
+                f"stored safely ({type(exc).__name__}: {exc})"
+            ) from exc
         return FetchResult(
-            instrument_info(row), to_bars(candles, request.timeframe), source=self.name
+            info,
+            unadjust(to_bars(candles, request.timeframe), actions),
+            actions,
+            source=self.name,
+            actions_source="yfinance",
         )
+
+
+def already_adjusted(bars: pd.DataFrame, dates: np.ndarray, action: CorporateAction) -> bool:
+    """Whether ``bars`` already include this split: an unadjusted series drops by about the
+    split ratio on the ex-date. Without prices on both sides, assume it does (Kite's norm)."""
+    before, after = np.flatnonzero(dates < action.ex_date), np.flatnonzero(dates >= action.ex_date)
+    if not len(before) or not len(after):
+        return True
+    a, b = before[-1], after[0]
+    if (dates[b] - dates[a]).days > 10:
+        return True
+    move = np.log(bars["open"].iloc[b] / bars["close"].iloc[a])
+    return bool(abs(move) < abs(move - np.log(action.price_factor)))
+
+
+def unadjust(bars: pd.DataFrame, actions: list[CorporateAction]) -> pd.DataFrame:
+    """Raw prices from Kite's split-adjusted ones (the inverse of ``adjust_bars``)."""
+    dates = bars["ts"].dt.tz_convert(IST).dt.date.to_numpy()
+    factor = np.ones(len(bars))
+    for a in actions:
+        if a.kind != "dividend" and already_adjusted(bars, dates, a):
+            factor[dates < a.ex_date] *= a.price_factor
+    out = bars.copy()
+    for c in PRICE_COLUMNS:
+        out[c] = out[c] / factor
+    out["volume"] = np.round(out["volume"] * factor)
+    return out
 
 
 def to_bars(candles: list[dict[str, Any]], timeframe: str) -> pd.DataFrame:

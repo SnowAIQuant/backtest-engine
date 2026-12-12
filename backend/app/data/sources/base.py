@@ -29,6 +29,8 @@ class FetchResult:
     """Raw (unadjusted) bars, normalised: ``BAR_COLUMNS``, UTC ``ts``, sorted."""
     actions: list[CorporateAction] = field(default_factory=list)
     source: str = ""
+    actions_source: str = ""
+    """Where ``actions`` came from, if not ``source``."""
 
 
 class DataSource(ABC):

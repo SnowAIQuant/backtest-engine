@@ -189,6 +189,12 @@ Nothing is saved or run automatically.
 - Tests: `src/lib/optimise/params.test.ts`, `src/components/optimise/optimise.test.tsx`
   (`fakeApi.routes` in `src/test/setup.ts` scripts any endpoint).
 
+## Zerodha Kite (`src/components/kite/`)
+
+`KiteCard` in Settings connects, shows progress and starts downloads (prefilled with every loaded
+symbol). Kite returns to `/settings/kite` (`KiteReturn`), which posts the one-time token once and
+goes back to Settings. Tests: `kite.test.tsx`.
+
 ## Theme and colors
 
 - Light, dark or system (`src/lib/theme.ts`); an inline script sets the class before paint.

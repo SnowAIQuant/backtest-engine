@@ -2,7 +2,15 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { api, call, type Optimisation, type OptimisationIn, type Run } from "@/lib/api/client";
+import {
+  api,
+  call,
+  type KiteDownloadIn,
+  type KiteStatus,
+  type Optimisation,
+  type OptimisationIn,
+  type Run,
+} from "@/lib/api/client";
 
 const ACTIVE = new Set(["queued", "running"]);
 export const isActive = (run: Pick<Run, "status">) => ACTIVE.has(run.status);
@@ -17,6 +25,7 @@ export const keys = {
   results: (id: number) => ["backtest", id, "results"] as const,
   prices: (id: number, instrument: string) => ["backtest", id, "prices", instrument] as const,
   me: ["me"] as const,
+  kite: ["kite"] as const,
   optimisations: (strategyId: number) => ["optimisations", { strategyId }] as const,
   optimisation: (id: number) => ["optimisation", id] as const,
   trials: (id: number) => ["optimisation", id, "trials"] as const,
@@ -253,3 +262,55 @@ export function useValidation(spec: unknown) {
       call(api.POST("/strategies/validate", { body: { spec: spec as Record<string, unknown> } })),
   });
 }
+
+// ------------------------------------------------------------------ Zerodha Kite
+
+const kiteBusy = (k: KiteStatus | undefined) =>
+  k?.download?.status === "queued" || k?.download?.status === "running";
+
+/** The Kite login and latest download, polling while one runs. */
+export function useKiteStatus() {
+  const client = useQueryClient();
+  return useQuery({
+    queryKey: keys.kite,
+    queryFn: async () => {
+      const before = client.getQueryData<KiteStatus>(keys.kite);
+      const now = await call(api.GET("/kite/status"));
+      if (kiteBusy(before) && !kiteBusy(now))
+        void client.invalidateQueries({ queryKey: ["instruments"] });
+      return now;
+    },
+    refetchInterval: (q) => (kiteBusy(q.state.data) ? 1500 : false),
+  });
+}
+
+/** Every instrument with stored prices (the API's maximum page). */
+export function useLoadedInstruments() {
+  return useQuery({
+    queryKey: ["instruments", { all: true }],
+    queryFn: () => call(api.GET("/instruments", { params: { query: { limit: 100 } } })),
+  });
+}
+
+export function useKiteLogin() {
+  return useMutation({ mutationFn: () => call(api.POST("/kite/login-url")) });
+}
+
+function useKiteMutation<T>(mutationFn: (body: T) => Promise<KiteStatus>) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSuccess: (status) => client.setQueryData(keys.kite, status),
+  });
+}
+
+export const useConnectKite = () =>
+  useKiteMutation((body: { request_token: string; state: string }) =>
+    call(api.POST("/kite/session", { body })),
+  );
+
+export const useDisconnectKite = () =>
+  useKiteMutation<void>(() => call(api.DELETE("/kite/session")));
+
+export const useStartKiteDownload = () =>
+  useKiteMutation((body: KiteDownloadIn) => call(api.POST("/kite/download", { body })));

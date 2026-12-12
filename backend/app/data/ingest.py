@@ -5,9 +5,9 @@ Examples (run from backend/):
     python -m app.data.ingest --symbol ^NSEI --timeframe 1d --start 2016-12-01
     python -m app.data.ingest --source csv --file bars.csv --symbol SBIN --exchange NSE \
         --timeframe 5m --start 2024-01-01
-    # Zerodha Kite (uv sync --extra kite; log in first: python -m app.data.kite_login)
+    # Zerodha Kite (easiest in the app: Settings > Zerodha Kite; or python -m app.data.kite_login)
     python -m app.data.ingest --source kite --symbol RELIANCE TCS "NIFTY 50" \
-        --timeframe 1d --start 2010-01-01 --actions-from yahoo
+        --timeframe 1d --start 2015-01-01
 """
 
 from __future__ import annotations
@@ -15,7 +15,6 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import sys
-from collections.abc import Callable
 from pathlib import Path
 
 import pandas as pd
@@ -28,8 +27,8 @@ from app.data.quality import check_bars
 from app.data.repository import replace_actions, upsert_bars, upsert_instrument
 from app.data.sources.base import DataSource, FetchRequest, FetchResult
 from app.data.sources.csv_source import CsvSource
-from app.data.sources.yfinance_source import YFinanceSource
-from app.data.types import PRICE_COLUMNS, TIMEFRAMES, CorporateAction, InstrumentInfo
+from app.data.sources.yfinance_source import ActionsLoader, YFinanceSource, yahoo_actions
+from app.data.types import PRICE_COLUMNS, TIMEFRAMES
 
 
 def drop_invalid(bars: pd.DataFrame) -> tuple[pd.DataFrame, int]:
@@ -42,20 +41,6 @@ def drop_invalid(bars: pd.DataFrame) -> tuple[pd.DataFrame, int]:
     )
     cleaned = bars[valid].drop_duplicates(subset="ts", keep="last").reset_index(drop=True)
     return cleaned, len(bars) - len(cleaned)
-
-
-ActionsLoader = Callable[[InstrumentInfo], list[CorporateAction]]
-
-YAHOO_ACTIONS_FROM = dt.date(1995, 1, 1)
-
-
-def yahoo_actions(info: InstrumentInfo) -> list[CorporateAction]:
-    """Full split/dividend history from Yahoo, for sources without corporate actions."""
-    if info.segment != "EQ":
-        return []
-    suffix = {"NSE": "NS", "BSE": "BO"}[info.exchange]
-    request = FetchRequest(f"{info.symbol}.{suffix}", "1d", YAHOO_ACTIONS_FROM)
-    return YFinanceSource().fetch(request).actions
 
 
 def ingest(
@@ -83,7 +68,9 @@ def ingest(
     with session_factory.begin() as session:
         instrument = upsert_instrument(session, info)
         written = upsert_bars(session, instrument.id, request.timeframe, bars)
-        n_actions = replace_actions(session, instrument.id, result.actions, result.source)
+        n_actions = replace_actions(
+            session, instrument.id, result.actions, result.actions_source or result.source
+        )
         if actions_from:
             n_actions += replace_actions(session, instrument.id, extra, actions_from[0])
     print(
@@ -116,7 +103,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--actions-from",
         choices=["yahoo"],
-        help="also store splits/dividends from Yahoo (Kite and CSV have none)",
+        help="also store splits/dividends from Yahoo (csv source; kite always does)",
     )
     args = parser.parse_args(argv)
 
@@ -140,7 +127,9 @@ def main(argv: list[str] | None = None) -> int:
     except (RuntimeError, ImportError) as exc:  # missing credentials / optional dependency
         print(f"error: {exc}", file=sys.stderr)
         return 1
-    actions_from = ("yfinance", yahoo_actions) if args.actions_from == "yahoo" else None
+    actions_from = (
+        ("yfinance", yahoo_actions) if args.actions_from and args.source == "csv" else None
+    )
     failed = 0
     for symbol in args.symbol:
         try:

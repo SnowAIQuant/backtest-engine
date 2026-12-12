@@ -3,6 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 
+import { KiteCard } from "@/components/kite/kite-card";
 import { PageHeader } from "@/components/page-header";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
@@ -29,6 +30,7 @@ export function SettingsView() {
             <ThemeToggle />
           </CardContent>
         </Card>
+        <KiteCard />
         <Card>
           <CardHeader>
             <CardTitle>Account</CardTitle>

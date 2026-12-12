@@ -731,6 +731,236 @@
         "title": "InstrumentOut",
         "type": "object"
       },
+      "KiteDownloadIn": {
+        "properties": {
+          "start": {
+            "format": "date",
+            "title": "Start",
+            "type": "string"
+          },
+          "symbols": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Symbols",
+            "type": "array"
+          },
+          "timeframe": {
+            "default": "1d",
+            "enum": [
+              "1m",
+              "3m",
+              "5m",
+              "15m",
+              "30m",
+              "1h",
+              "1d"
+            ],
+            "title": "Timeframe",
+            "type": "string"
+          }
+        },
+        "required": [
+          "symbols",
+          "start"
+        ],
+        "title": "KiteDownloadIn",
+        "type": "object"
+      },
+      "KiteDownloadOut": {
+        "properties": {
+          "current": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/KiteDownloadRow"
+            },
+            "title": "Results",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "running",
+              "succeeded",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "timeframe": {
+            "title": "Timeframe",
+            "type": "string"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "timeframe",
+          "total",
+          "results"
+        ],
+        "title": "KiteDownloadOut",
+        "type": "object"
+      },
+      "KiteDownloadRow": {
+        "properties": {
+          "bars": {
+            "title": "Bars",
+            "type": "integer"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          }
+        },
+        "required": [
+          "symbol",
+          "bars",
+          "error"
+        ],
+        "title": "KiteDownloadRow",
+        "type": "object"
+      },
+      "KiteLoginUrl": {
+        "properties": {
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "title": "KiteLoginUrl",
+        "type": "object"
+      },
+      "KiteSessionIn": {
+        "properties": {
+          "request_token": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Request Token",
+            "type": "string"
+          },
+          "state": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "request_token",
+          "state"
+        ],
+        "title": "KiteSessionIn",
+        "type": "object"
+      },
+      "KiteStatusOut": {
+        "properties": {
+          "configured": {
+            "description": "Whether the server has a Kite API key and secret.",
+            "title": "Configured",
+            "type": "boolean"
+          },
+          "connected": {
+            "title": "Connected",
+            "type": "boolean"
+          },
+          "download": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/KiteDownloadOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The latest download, if any."
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "kite_user": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kite User"
+          }
+        },
+        "required": [
+          "configured",
+          "connected",
+          "kite_user",
+          "expires_at",
+          "download"
+        ],
+        "title": "KiteStatusOut",
+        "type": "object"
+      },
       "MetricsOut": {
         "description": "Fractions (0.12 = 12%); null = undefined.",
         "properties": {
@@ -2992,6 +3222,175 @@
         "summary": "Instruments",
         "tags": [
           "reference"
+        ]
+      }
+    },
+    "/kite/download": {
+      "post": {
+        "operationId": "download_kite_download_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KiteDownloadIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KiteStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Download",
+        "tags": [
+          "kite"
+        ]
+      }
+    },
+    "/kite/login-url": {
+      "post": {
+        "operationId": "login_url_kite_login_url_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KiteLoginUrl"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Login Url",
+        "tags": [
+          "kite"
+        ]
+      }
+    },
+    "/kite/session": {
+      "delete": {
+        "operationId": "disconnect_kite_session_delete",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KiteStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Disconnect",
+        "tags": [
+          "kite"
+        ]
+      },
+      "post": {
+        "description": "Exchange the one-time ``request_token`` for a login that lasts until about 06:00 IST.",
+        "operationId": "connect_kite_session_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KiteSessionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KiteStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Connect",
+        "tags": [
+          "kite"
+        ]
+      }
+    },
+    "/kite/status": {
+      "get": {
+        "operationId": "kite_status_kite_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KiteStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Kite Status",
+        "tags": [
+          "kite"
         ]
       }
     },

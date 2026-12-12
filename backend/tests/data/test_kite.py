@@ -10,11 +10,13 @@ from typing import Any
 import pandas as pd
 import pytest
 
+from app.data.adjust import adjust_bars
 from app.data.calendar import IST
 from app.data.kite_login import request_token_from
 from app.data.sources.base import FetchRequest
 from app.data.sources.kite_auth import KiteAuthError, last_expiry, load_token, save_token
-from app.data.sources.kite_source import KiteSource, chunks, split_symbol
+from app.data.sources.kite_source import KiteSource, chunks, split_symbol, unadjust
+from app.data.types import CorporateAction
 
 INSTRUMENTS = [
     {"instrument_token": 738561, "tradingsymbol": "RELIANCE", "name": "RELIANCE INDUSTRIES",
@@ -72,9 +74,21 @@ class Clock:
         return self.now
 
 
-def source(client: FakeKite, clock: Clock | None = None) -> KiteSource:
+def source(
+    client: FakeKite,
+    clock: Clock | None = None,
+    actions: list[CorporateAction] | None = None,
+    now: dt.datetime = dt.datetime(2024, 12, 31, 18, 0, tzinfo=IST),
+) -> KiteSource:
     c = clock or Clock()
-    return KiteSource(client, requests_per_second=3, sleep=c.sleep, clock=c)
+    return KiteSource(
+        client,
+        requests_per_second=3,
+        sleep=c.sleep,
+        clock=c,
+        actions=lambda info: actions or [],
+        now=lambda: now,
+    )
 
 
 def test_chunks_cover_the_range_without_overlap() -> None:
@@ -168,3 +182,44 @@ def test_charges_check_matches_our_profiles() -> None:
     rows = compare(notes, sent)
     assert [r[0] for r in rows] == ["CNC BUY", "CNC SELL", "MIS BUY", "MIS SELL"]
     assert all(abs(kite - ours) < 1e-6 for _, kite, ours in rows)
+
+
+SPLIT = CorporateAction(dt.date(2024, 1, 4), "split", ratio_new=2.0, ratio_old=1.0)
+
+
+def two_for_one(adjusted: bool) -> pd.DataFrame:
+    """1-5 Jan 2024, a 2:1 split on the 4th; the share really traded at 200, then 100."""
+    old = 100.0 if adjusted else 200.0
+    price = [old, old, old, 101.0, 102.0]
+    volume = [2000.0 if adjusted else 1000.0] * 3 + [2000.0] * 2
+    ts = [pd.Timestamp(f"2024-01-0{d} 09:15", tz=IST).tz_convert("UTC") for d in range(1, 6)]
+    return pd.DataFrame(
+        {"ts": ts, "open": price, "high": price, "low": price, "close": price, "volume": volume}
+    )
+
+
+@pytest.mark.parametrize("adjusted", [True, False])
+def test_raw_prices_are_recovered_whether_or_not_kite_has_adjusted(adjusted: bool) -> None:
+    raw = unadjust(two_for_one(adjusted), [SPLIT])
+    assert raw["close"].tolist() == [200, 200, 200, 101, 102]
+    assert raw["volume"].tolist() == [1000, 1000, 1000, 2000, 2000]
+    # reading them adjusted gives Kite's adjusted series: the split counts once, not twice
+    assert adjust_bars(raw, [SPLIT])["close"].tolist() == [100, 100, 100, 101, 102]
+
+
+def test_nothing_is_stored_without_the_split_history() -> None:
+    def down(info: object) -> list[CorporateAction]:
+        raise ConnectionError("offline")
+
+    with pytest.raises(ValueError, match="split history"):
+        KiteSource(FakeKite(), sleep=lambda s: None, actions=down).fetch(
+            FetchRequest("RELIANCE", "1d", dt.date(2024, 1, 1), dt.date(2024, 1, 5))
+        )
+
+
+def test_todays_unfinished_bar_is_left_out() -> None:
+    noon = dt.datetime(2024, 1, 5, 12, 0, tzinfo=IST)
+    request = FetchRequest("RELIANCE", "1d", dt.date(2024, 1, 1))
+    assert len(source(FakeKite(), now=noon).fetch(request).bars) == 4
+    evening = noon.replace(hour=16)
+    assert len(source(FakeKite(), now=evening).fetch(request).bars) == 5

@@ -5,10 +5,11 @@ from __future__ import annotations
 import datetime as dt
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 from app.core.security import MAX_PASSWORD_BYTES
 from app.optimise.plan import OptimiseRequest
+from app.spec.base import Timeframe
 
 # ---------------------------------------------------------------- auth
 
@@ -393,3 +394,50 @@ class TrialOut(BaseModel):
     status: RunStatus
     metrics: dict[str, Any] | None
     error: str | None
+
+
+class KiteLoginUrl(BaseModel):
+    url: str
+
+
+class KiteSessionIn(BaseModel):
+    request_token: str = Field(min_length=1, max_length=200)
+    state: str = Field(min_length=1, max_length=2000)
+
+
+class KiteDownloadIn(BaseModel):
+    symbols: list[str] = Field(min_length=1, max_length=100)
+    timeframe: Timeframe = "1d"
+    start: dt.date
+
+    @field_validator("symbols")
+    @classmethod
+    def _clean(cls, v: list[str]) -> list[str]:
+        out = list(dict.fromkeys(s.strip().upper() for s in v if s.strip()))
+        if not out:
+            raise ValueError("name at least one symbol")
+        return out
+
+
+class KiteDownloadRow(BaseModel):
+    symbol: str
+    bars: int
+    error: str | None
+
+
+class KiteDownloadOut(BaseModel):
+    status: Literal["queued", "running", "succeeded", "failed"]
+    timeframe: str
+    total: int
+    current: str | None = None
+    results: list[KiteDownloadRow]
+    error: str | None = None
+    finished_at: dt.datetime | None = None
+
+
+class KiteStatusOut(BaseModel):
+    configured: bool = Field(description="Whether the server has a Kite API key and secret.")
+    connected: bool
+    kite_user: str | None
+    expires_at: dt.datetime | None
+    download: KiteDownloadOut | None = Field(description="The latest download, if any.")

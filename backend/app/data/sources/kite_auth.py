@@ -61,10 +61,24 @@ def require_key(settings: Settings) -> str:
 
 
 def kite_client(settings: Settings | None = None) -> Any:
-    """A logged-in ``KiteConnect`` client."""
+    """A logged-in ``KiteConnect`` client for command-line tools: the token file if there is a
+    current one, else a login made in the app."""
     s = settings or get_settings()
     from kiteconnect import KiteConnect  # optional dependency: uv sync --extra kite
 
-    kite = KiteConnect(api_key=require_key(s))
-    kite.set_access_token(load_token(token_path(s), dt.datetime.now(dt.UTC)))
+    from app.data.kite_session import any_login
+
+    key = require_key(s)
+    try:
+        token = load_token(token_path(s), dt.datetime.now(dt.UTC))
+    except KiteAuthError:
+        login = any_login(s)
+        if login is None:
+            raise KiteAuthError(
+                "not logged in to Kite: connect in the app (Settings > Zerodha Kite) "
+                "or run: python -m app.data.kite_login"
+            ) from None
+        token = login.access_token
+    kite = KiteConnect(api_key=key)
+    kite.set_access_token(token)
     return kite

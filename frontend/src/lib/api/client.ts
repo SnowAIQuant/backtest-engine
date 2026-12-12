@@ -13,6 +13,9 @@ export type Problem = Schemas["Problem"];
 export type Validation = Schemas["ValidationOut"];
 export type AiProposal = Schemas["AiStrategyOut"];
 export type Optimisation = Schemas["OptimisationOut"];
+export type KiteStatus = Schemas["KiteStatusOut"];
+export type KiteDownload = Schemas["KiteDownloadOut"];
+export type KiteDownloadIn = Schemas["KiteDownloadIn"];
 export type OptimisationIn = Schemas["OptimisationIn"];
 export type Trial = Schemas["TrialOut"];
 

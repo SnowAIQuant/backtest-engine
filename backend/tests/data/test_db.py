@@ -135,17 +135,18 @@ def test_report_over_stored_data(factory: sessionmaker[Session]) -> None:
     assert "NSE:SBIN 1d: 5 bars" in reports[0].render()
 
 
-def test_ingest_kite_with_yahoo_actions(factory: sessionmaker[Session]) -> None:
-    """Kite bars are stored under 'kite'; actions from another source under that source, so a
-    later Kite ingest never deletes them."""
+def test_ingest_kite_counts_a_split_once(factory: sessionmaker[Session]) -> None:
+    """The fake Kite serves a flat, already-adjusted 100; a 2:1 split was on 3 Jan 2024."""
     from app.data.repository import get_instrument, load_actions
     from app.data.types import CorporateAction
     from tests.data.test_kite import FakeKite, source
 
     split = CorporateAction(dt.date(2024, 1, 3), "split", ratio_new=2.0, ratio_old=1.0)
     request = FetchRequest("RELIANCE", "1d", dt.date(2024, 1, 1), dt.date(2024, 1, 5))
-    ingest(source(FakeKite()), request, factory, actions_from=("yfinance", lambda i: [split]))
-    ingest(source(FakeKite()), request, factory)  # without actions: they stay
+    for _ in range(2):  # idempotent
+        ingest(source(FakeKite(), actions=[split]), request, factory)
     with factory() as s:
-        assert len(load_bars(s, "NSE", "RELIANCE", "1d", adjusted=False)) == 5
+        raw = load_bars(s, "NSE", "RELIANCE", "1d", adjusted=False)
+        assert raw["open"].tolist() == [200, 200, 100, 100, 100]
+        assert load_bars(s, "NSE", "RELIANCE", "1d", adjusted=True)["open"].tolist() == [100] * 5
         assert load_actions(s, get_instrument(s, "NSE", "RELIANCE").id) == [split]

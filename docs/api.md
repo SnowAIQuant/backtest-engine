@@ -153,3 +153,15 @@ See `docs/optimisation.md` for the method.
 
 Other users' optimisations are 404. Tests: `tests/api/test_optimisations.py`,
 `tests/optimise/`.
+
+## Kite
+
+See `docs/data.md`. All need a signed-in user; each user has their own Kite login.
+
+| Method | Path | |
+|---|---|---|
+| GET | `/kite/status` | `configured`, `connected`, `kite_user`, `expires_at`, latest `download` |
+| POST | `/kite/login-url` | Kite's login page, with a signed `state`. 503 if the server has no Kite keys |
+| POST | `/kite/session` | `{request_token, state}` from the return URL. 400: wrong or expired state; 502: Kite refused |
+| DELETE | `/kite/session` | disconnect |
+| POST | `/kite/download` | `{symbols[1-100], timeframe, start}` → 202. 409: not connected; 429: a download is running |

@@ -255,6 +255,78 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/kite/download": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Download */
+    post: operations["download_kite_download_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/kite/login-url": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Login Url */
+    post: operations["login_url_kite_login_url_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/kite/session": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Connect
+     * @description Exchange the one-time ``request_token`` for a login that lasts until about 06:00 IST.
+     */
+    post: operations["connect_kite_session_post"];
+    /** Disconnect */
+    delete: operations["disconnect_kite_session_delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/kite/status": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Kite Status */
+    get: operations["kite_status_kite_status_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/optimisations": {
     parameters: {
       query?: never;
@@ -727,6 +799,79 @@ export interface components {
       symbol: string;
       /** Tick Size */
       tick_size: number;
+    };
+    /** KiteDownloadIn */
+    KiteDownloadIn: {
+      /**
+       * Start
+       * Format: date
+       */
+      start: string;
+      /** Symbols */
+      symbols: string[];
+      /**
+       * Timeframe
+       * @default 1d
+       * @enum {string}
+       */
+      timeframe: "1m" | "3m" | "5m" | "15m" | "30m" | "1h" | "1d";
+    };
+    /** KiteDownloadOut */
+    KiteDownloadOut: {
+      /** Current */
+      current?: string | null;
+      /** Error */
+      error?: string | null;
+      /** Finished At */
+      finished_at?: string | null;
+      /** Results */
+      results: components["schemas"]["KiteDownloadRow"][];
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "queued" | "running" | "succeeded" | "failed";
+      /** Timeframe */
+      timeframe: string;
+      /** Total */
+      total: number;
+    };
+    /** KiteDownloadRow */
+    KiteDownloadRow: {
+      /** Bars */
+      bars: number;
+      /** Error */
+      error: string | null;
+      /** Symbol */
+      symbol: string;
+    };
+    /** KiteLoginUrl */
+    KiteLoginUrl: {
+      /** Url */
+      url: string;
+    };
+    /** KiteSessionIn */
+    KiteSessionIn: {
+      /** Request Token */
+      request_token: string;
+      /** State */
+      state: string;
+    };
+    /** KiteStatusOut */
+    KiteStatusOut: {
+      /**
+       * Configured
+       * @description Whether the server has a Kite API key and secret.
+       */
+      configured: boolean;
+      /** Connected */
+      connected: boolean;
+      /** @description The latest download, if any. */
+      download: components["schemas"]["KiteDownloadOut"] | null;
+      /** Expires At */
+      expires_at: string | null;
+      /** Kite User */
+      kite_user: string | null;
     };
     /**
      * MetricsOut
@@ -1738,6 +1883,132 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  download_kite_download_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["KiteDownloadIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["KiteStatusOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  login_url_kite_login_url_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["KiteLoginUrl"];
+        };
+      };
+    };
+  };
+  connect_kite_session_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["KiteSessionIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["KiteStatusOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  disconnect_kite_session_delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["KiteStatusOut"];
+        };
+      };
+    };
+  };
+  kite_status_kite_status_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["KiteStatusOut"];
         };
       };
     };

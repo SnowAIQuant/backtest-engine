@@ -22,18 +22,19 @@ dependencies = [
     "bcrypt>=5.1.0",
     "email-validator>=2.2",
     "anthropic>=2.20.0",
+    "httpx>=0.27",
 ]
 
 [project.optional-dependencies]
 kite = [
     "kiteconnect>=5.2.2",
+    "cryptography>=45",
 ]
 
 [dependency-groups]
 dev = [
     "pytest>=8.3",
     "hypothesis>=6.100",
-    "httpx>=0.27",
     "ruff>=0.6",
     "mypy>=1.11",
     "celery-types>=0.22",

@@ -107,8 +107,8 @@ exchange transaction charges, the SEBI fee, GST (on brokerage + exchange + SEBI)
 duty (buy). The delivery profile also has a DP charge per sell.
 
 - Charges are computed per fill and not rounded.
-- **Rates verified 2026-12-12** against Zerodha's charges page and NSE circular NSE/FA/73061
-  (NSE transaction charge 0.00307% from 2026-03-01); the file names its sources.
+- **Rates checked 2026-12-12** against Zerodha's charges page (NSE transaction charge 0.00307%).
+  NSE circular NSE/FA/73061 could not be opened, so that rate isn't confirmed at the source.
   `tests/engine/test_charges_profiles.py` pins them to a hand-worked contract note, and
   `uv run python -m app.data.kite_charges_check` (Kite login needed) compares them with
   Kite's own calculator. Re-check after each Union Budget and NSE/SEBI fee circular.

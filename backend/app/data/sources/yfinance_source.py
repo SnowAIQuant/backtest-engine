@@ -11,6 +11,7 @@ the price effect is identical.
 from __future__ import annotations
 
 import datetime as dt
+from collections.abc import Callable
 from typing import Any
 
 import numpy as np
@@ -117,3 +118,18 @@ def _to_raw(history: pd.DataFrame, timeframe: str) -> tuple[pd.DataFrame, list[C
                 CorporateAction(dates[i], "dividend", amount=round(float(amount) * factor[i], 4))
             )
     return normalize_bars(bars), actions
+
+
+ActionsLoader = Callable[[InstrumentInfo], list[CorporateAction]]
+
+ACTIONS_FROM = dt.date(1995, 1, 1)
+
+
+def yahoo_actions(info: InstrumentInfo) -> list[CorporateAction]:
+    """Full split/dividend history from Yahoo, for sources without corporate actions."""
+    if info.segment != "EQ":
+        return []
+    suffix = {"NSE": "NS", "BSE": "BO"}[info.exchange]
+    return (
+        YFinanceSource().fetch(FetchRequest(f"{info.symbol}.{suffix}", "1d", ACTIONS_FROM)).actions
+    )

@@ -1,11 +1,11 @@
 # Trading charges by profile. Strategy specs refer to a profile by name
 # (backtest.charges_profile); rates never appear in code.
 #
-# Verified 2026-12-12 against https://zerodha.com/charges (equity table) and NSE circular
-# NSE/FA/73061 (transaction charges revised from 2026-03-01, IPFT contribution folded back
-# into the transaction charge). STT rates per the Finance Act 2026 (equity cash unchanged; only
-# F&O STT rose from 2026-04-01). Rates change: re-check after each Union Budget and NSE/SEBI
-# fee circular, and compare a backtest fill with a real contract note.
+# Checked 2026-12-12 against https://zerodha.com/charges (equity table), which has every rate
+# below. NSE circular NSE/FA/73061 (revised transaction charges from 2026-03-01) could not be
+# opened, so the NSE rate and its start date are not confirmed at the source. Rates change:
+# re-check after each Union Budget and NSE/SEBI fee circular, and compare a backtest fill with
+# a real contract note. One rate applies to all dates, including fills before it took effect.
 # Not modelled: NSE IPFT (Rs 0.01 per crore + GST, ~0.000001%), and the Rs 0.25 CDSL discount
 # for female first holders.
 #
