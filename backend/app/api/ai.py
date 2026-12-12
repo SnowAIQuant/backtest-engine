@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 
 from app.ai.client import anthropic_create
 from app.ai.service import AiError, CreateMessage, Outcome, Trace, strategy_from_text
-from app.api.deps import DB, CurrentUser
+from app.api.deps import DB, CurrentUser, fresh_catalog
 from app.api.schemas import AiStrategyIn, AiStrategyOut
 from app.api.strategies import problems, stamped
 from app.api.validation import validate_spec
@@ -105,7 +105,7 @@ def _finish(db: Session, row: AiRequest, trace: Trace, started: float, **fields:
     db.commit()
 
 
-@router.post("/strategy-from-text")
+@router.post("/strategy-from-text", dependencies=[Depends(fresh_catalog)])
 def strategy_from_text_endpoint(
     body: AiStrategyIn, db: DB, user: CurrentUser, create: AiCreate, response: Response
 ) -> AiStrategyOut:

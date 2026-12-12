@@ -16,12 +16,14 @@ import { usePathname, useRouter } from "next/navigation";
 import { use, useEffect, useState } from "react";
 import { browser } from "react-dom";
 
+import { KiteGate } from "@/components/kite/kite-gate";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { clearSession, getEmail, useToken } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 
 const NAV = [
+  { href: "/stocks", label: "Stocks", icon: CandlestickChart },
   { href: "/strategies", label: "Strategies", icon: FlaskConical },
   { href: "/backtests", label: "Backtests", icon: LineChart },
   { href: "/learn", label: "Learn", icon: BookOpen },
@@ -87,7 +89,7 @@ function SidebarFooter() {
 
 function Brand() {
   return (
-    <Link href="/strategies" className="flex items-center gap-2 px-3 font-semibold">
+    <Link href="/stocks" className="flex items-center gap-2 px-3 font-semibold">
       <CandlestickChart className="size-5" aria-hidden />
       Backtesting Engine
     </Link>
@@ -150,7 +152,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </Button>
           <Brand />
         </header>
-        <main className="mx-auto w-full max-w-7xl flex-1 p-4 md:p-8">{children}</main>
+        <main className="mx-auto w-full max-w-7xl flex-1 p-4 md:p-8">
+          <KiteGate>{children}</KiteGate>
+        </main>
       </div>
     </div>
   );

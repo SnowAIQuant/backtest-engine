@@ -7,7 +7,7 @@ FastAPI app: `backend/app/main.py`, routers in `backend/app/api/`. Interactive d
 
 Email + password. Passwords are hashed with bcrypt; logins return a **JWT** (HS256, 24 h) to
 send as `Authorization: Bearer <token>`. Everything except `/health`, `/auth/*`,
-`/spec/schema`, `/indicators`, `/charges-profiles` and `/instruments` needs a token. Users only ever see their own
+`/spec/schema`, `/indicators`, and `/charges-profiles` needs a token. Users only ever see their own
 strategies and backtests: someone else's id answers 404, not 403.
 
 `JWT_SECRET` must be set outside development (the API refuses to start otherwise).
@@ -55,7 +55,6 @@ strategies and backtests: someone else's id answers 404, not 403.
 |---|---|
 | `GET /spec/schema` | JSON Schema of the spec, with `x-indicator-registry` |
 | `GET /indicators` | name, description, params (type/default/min/max), outputs, source, intraday-only, warm-up formula |
-| `GET /instruments?q=&limit=` | search symbol or name; each result lists the timeframes stored with first/last bar and count |
 | `GET /charges-profiles` | Names, descriptions and segments of the charges profiles (no rates) |
 
 ## Backtests (async jobs)
@@ -160,8 +159,18 @@ See `docs/data.md`. All need a signed-in user; each user has their own Kite logi
 
 | Method | Path | |
 |---|---|---|
-| GET | `/kite/status` | `configured`, `connected`, `kite_user`, `expires_at`, latest `download` |
+| GET | `/kite/status` | `configured`, `connected`, `kite_user`, `expires_at` |
 | POST | `/kite/login-url` | Kite's login page, with a signed `state`. 503 if the server has no Kite keys |
 | POST | `/kite/session` | `{request_token, state}` from the return URL. 400: wrong or expired state; 502: Kite refused |
 | DELETE | `/kite/session` | disconnect |
-| POST | `/kite/download` | `{symbols[1-100], timeframe, start}` → 202. 409: not connected; 429: a download is running |
+
+Everything below, and starting a backtest, optimisation or holdout, answers **409** until Kite is
+connected, 403 if the Kite plan has no market data, and 502 if Kite can't be reached.
+`instrument` is `NSE:SYMBOL`.
+
+| Method | Path | |
+|---|---|---|
+| GET | `/instruments?q=&segment=EQ\|INDEX&limit=&offset=` | search Kite's list: `{total, items}` |
+| GET | `/market/instrument?instrument=` | one entry of that list |
+| GET | `/market/prices?instrument=&timeframe=1d` | history up to now, downloading what's missing |
+| GET | `/market/quote?instrument=` | latest price, today's range, previous close, `market_open` |

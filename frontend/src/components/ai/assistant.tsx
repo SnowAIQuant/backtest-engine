@@ -23,17 +23,19 @@ const EXAMPLES = [
 export function AiAssistant({
   base,
   reviewing = false,
+  initialText = "",
   onProposal,
 }: {
   /** The spec a follow-up changes; null when there is nothing to change yet. */
   base: JsonObject | null;
   /** A proposal is on screen: follow-ups refine it instead of the saved draft. */
   reviewing?: boolean;
+  initialText?: string;
   /** `modified`: the proposal changes `base` (false when it starts over). */
   onProposal: (proposal: AiProposal, modified: boolean) => void;
 }) {
   const id = useId();
-  const [text, setText] = useState("");
+  const [text, setText] = useState(initialText);
   const [fresh, setFresh] = useState(base === null);
   const [declined, setDeclined] = useState<AiProposal | null>(null);
   const ai = useAiStrategy();

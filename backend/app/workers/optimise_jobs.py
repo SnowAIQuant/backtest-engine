@@ -21,6 +21,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import get_settings
 from app.core.db import session_factory
+from app.data.market import MarketDataError
 from app.engine.inputs import load_inputs
 from app.metrics.drawdown import drawdown_stats
 from app.metrics.returns import cagr, sharpe, simple_returns, total_return
@@ -34,7 +35,9 @@ from app.optimise.robustness import (
 )
 from app.optimise.space import ParamRange, assign, grid_index
 from app.optimise.windows import Period
+from app.spec import StrategySpec
 from app.store.models import Optimisation, OptimisationTrial
+from app.workers.market_data import ensure_inputs, market_for
 
 log = logging.getLogger(__name__)
 
@@ -46,13 +49,21 @@ OBJECTIVE_LABELS = {
     "calmar": "Calmar ratio",
 }
 
-LoaderFactory = Callable[[Session], Loader]
+LoaderFactory = Callable[[Session, int], Loader]
 OptimiseEnqueue = Callable[[int, list[int]], str | None]
 HoldoutEnqueue = Callable[[int], str | None]
 
 
-def db_loader(session: Session) -> Loader:
-    return lambda spec, warmup: load_inputs(session, spec, warmup)
+def db_loader(session: Session, owner_id: int) -> Loader:
+    """Bars from the database, downloading what's missing first. The download may store later
+    days too, but ``load_inputs`` still reads only up to the spec's end date."""
+    market = market_for(owner_id)
+
+    def load(spec: StrategySpec, warmup: int) -> Any:
+        ensure_inputs(market, spec, warmup)
+        return load_inputs(session, spec, warmup)
+
+    return load
 
 
 def _now() -> dt.datetime:
@@ -96,7 +107,7 @@ def run_trial(
             metrics, _ = evaluate(
                 spec,
                 Period(trial.start_date, trial.end_date),
-                loader(session),
+                loader(session, opt.owner_id),
                 objective=opt.params["objective"],
                 fill_mode=opt.params.get("fill_mode", "next_open"),
             )
@@ -106,7 +117,9 @@ def run_trial(
             log.info("trial %s failed: %s", trial_id, exc)
             trial = session.get(OptimisationTrial, trial_id)
             assert trial is not None
-            trial.status, trial.error = "failed", f"{type(exc).__name__}: {exc}"
+            known = isinstance(exc, MarketDataError)
+            trial.error = str(exc) if known else f"{type(exc).__name__}: {exc}"
+            trial.status = "failed"
         session.commit()
         return trial.status
 
@@ -228,7 +241,7 @@ def _finalize_walk_forward(
     oos_obj: list[float | None] = []
     oos_trades = 0
     isolated = 0
-    load = loader(session)
+    load = loader(session, opt.owner_id)
     for w in opt.params["periods"]["windows"]:
         trials = [t for t in opt.trials if t.window == w["index"]]
         points = _points(trials, ranges)
@@ -313,7 +326,7 @@ def reveal_holdout(
             metrics, equity = evaluate(
                 spec,
                 holdout,
-                loader(session),
+                loader(session, opt.owner_id),
                 objective=opt.params["objective"],
                 fill_mode=opt.params.get("fill_mode", "next_open"),
             )

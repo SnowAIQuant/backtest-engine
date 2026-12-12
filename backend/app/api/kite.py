@@ -1,4 +1,4 @@
-"""Connect a Zerodha Kite account from the app and download history with it.
+"""Connect a Zerodha Kite account from the app.
 
 The browser goes to Kite's login page and comes back to ``<web app>/settings/kite`` with a
 one-time ``request_token``, which that page posts here. ``state`` is a short-lived signature that
@@ -17,18 +17,15 @@ from urllib.parse import urlencode
 import jwt
 from fastapi import APIRouter, Depends, HTTPException, status
 
-from app.api.deps import CurrentUser
+from app.api.deps import CurrentUser, StoreDep
 from app.api.schemas import (
-    KiteDownloadIn,
     KiteLoginUrl,
     KiteSessionIn,
     KiteStatusOut,
 )
 from app.core.config import Settings, get_settings
 from app.data import kite_session
-from app.data.kite_session import Store, redis_store
-from app.workers import kite_jobs
-from app.workers.kite_jobs import KiteEnqueue
+from app.data.kite_session import Store
 
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/kite", tags=["kite"])
@@ -49,15 +46,7 @@ def get_kite_client() -> Callable[[Settings], Any]:
     return build
 
 
-def get_kite_enqueue() -> KiteEnqueue:
-    from app.workers.tasks import enqueue_kite_download
-
-    return enqueue_kite_download
-
-
-StoreDep = Annotated[Store, Depends(redis_store)]
 ClientDep = Annotated[Callable[[Settings], Any], Depends(get_kite_client)]
-KiteEnqueueDep = Annotated[KiteEnqueue, Depends(get_kite_enqueue)]
 
 
 def _settings() -> Settings:
@@ -94,7 +83,6 @@ def status_out(store: Store, user_id: int) -> KiteStatusOut:
         connected=login is not None,
         kite_user=login.kite_user if login else None,
         expires_at=login.expires_at if login else None,
-        download=kite_jobs.read_status(store, user_id),
     )
 
 
@@ -147,24 +135,4 @@ def disconnect(user: CurrentUser, store: StoreDep, client: ClientDep) -> KiteSta
         except Exception as exc:  # it's forgotten here either way
             log.warning("kite logout failed: %s", type(exc).__name__)
     kite_session.forget(store, user.id)
-    return status_out(store, user.id)
-
-
-@router.post("/download", status_code=status.HTTP_202_ACCEPTED)
-def download(
-    body: KiteDownloadIn, user: CurrentUser, store: StoreDep, enqueue: KiteEnqueueDep
-) -> KiteStatusOut:
-    s = _settings()
-    if kite_session.load(store, s, user.id) is None:
-        raise HTTPException(status.HTTP_409_CONFLICT, "Connect Kite first.")
-    if not kite_jobs.begin(store, user.id, len(body.symbols), body.timeframe):
-        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "A download is already running.")
-    try:
-        enqueue(user.id, body.symbols, body.timeframe, body.start.isoformat())
-    except Exception as exc:
-        current = kite_jobs.read_status(store, user.id) or {}
-        kite_jobs.finish(store, user.id, current, "The download couldn't be queued.")
-        raise HTTPException(
-            status.HTTP_503_SERVICE_UNAVAILABLE, "The download couldn't be queued."
-        ) from exc
     return status_out(store, user.id)

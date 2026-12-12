@@ -189,11 +189,18 @@ Nothing is saved or run automatically.
 - Tests: `src/lib/optimise/params.test.ts`, `src/components/optimise/optimise.test.tsx`
   (`fakeApi.routes` in `src/test/setup.ts` scripts any endpoint).
 
-## Zerodha Kite (`src/components/kite/`)
+## Zerodha Kite and stocks (`src/components/kite/`, `src/components/stocks/`)
 
-`KiteCard` in Settings connects, shows progress and starts downloads (prefilled with every loaded
-symbol). Kite returns to `/settings/kite` (`KiteReturn`), which posts the one-time token once and
-goes back to Settings. Tests: `kite.test.tsx`.
+- `KiteGate` (in the app shell) shows a connect prompt instead of every page except Settings and
+  Learn until Kite is connected. If the login ends while a page is open, the page stays under a
+  notice and connecting opens a new tab, so unsaved work isn't lost. Any 409 re-checks the login.
+- Kite returns to `/settings/kite` (`KiteReturn`), which posts the one-time token once and goes
+  back to where the user was.
+- `/stocks` lists and searches everything on Kite; `/stocks/[symbol]` has the price history
+  (candles and volume) and the latest price, polled every 2 seconds while the market is open.
+  `lib/live-bar.ts` puts that price into the newest candle. "Create a strategy" opens
+  `/strategies/new?symbol=`, where templates then use that stock.
+- Tests: `kite.test.tsx`, `live-bar.test.ts`.
 
 ## Theme and colors
 

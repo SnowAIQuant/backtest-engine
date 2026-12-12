@@ -681,13 +681,6 @@
       },
       "InstrumentOut": {
         "properties": {
-          "data": {
-            "items": {
-              "$ref": "#/components/schemas/TimeframeCoverage"
-            },
-            "title": "Data",
-            "type": "array"
-          },
           "exchange": {
             "title": "Exchange",
             "type": "string"
@@ -697,25 +690,21 @@
             "title": "Key",
             "type": "string"
           },
-          "lot_size": {
-            "title": "Lot Size",
-            "type": "integer"
-          },
           "name": {
             "title": "Name",
             "type": "string"
           },
           "segment": {
+            "enum": [
+              "EQ",
+              "INDEX"
+            ],
             "title": "Segment",
             "type": "string"
           },
           "symbol": {
             "title": "Symbol",
             "type": "string"
-          },
-          "tick_size": {
-            "title": "Tick Size",
-            "type": "number"
           }
         },
         "required": [
@@ -723,108 +712,19 @@
           "symbol",
           "key",
           "name",
-          "segment",
-          "tick_size",
-          "lot_size",
-          "data"
+          "segment"
         ],
         "title": "InstrumentOut",
         "type": "object"
       },
-      "KiteDownloadIn": {
+      "InstrumentPage": {
         "properties": {
-          "start": {
-            "format": "date",
-            "title": "Start",
-            "type": "string"
-          },
-          "symbols": {
+          "items": {
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/InstrumentOut"
             },
-            "maxItems": 100,
-            "minItems": 1,
-            "title": "Symbols",
+            "title": "Items",
             "type": "array"
-          },
-          "timeframe": {
-            "default": "1d",
-            "enum": [
-              "1m",
-              "3m",
-              "5m",
-              "15m",
-              "30m",
-              "1h",
-              "1d"
-            ],
-            "title": "Timeframe",
-            "type": "string"
-          }
-        },
-        "required": [
-          "symbols",
-          "start"
-        ],
-        "title": "KiteDownloadIn",
-        "type": "object"
-      },
-      "KiteDownloadOut": {
-        "properties": {
-          "current": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Current"
-          },
-          "error": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Error"
-          },
-          "finished_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Finished At"
-          },
-          "results": {
-            "items": {
-              "$ref": "#/components/schemas/KiteDownloadRow"
-            },
-            "title": "Results",
-            "type": "array"
-          },
-          "status": {
-            "enum": [
-              "queued",
-              "running",
-              "succeeded",
-              "failed"
-            ],
-            "title": "Status",
-            "type": "string"
-          },
-          "timeframe": {
-            "title": "Timeframe",
-            "type": "string"
           },
           "total": {
             "title": "Total",
@@ -832,42 +732,10 @@
           }
         },
         "required": [
-          "status",
-          "timeframe",
           "total",
-          "results"
+          "items"
         ],
-        "title": "KiteDownloadOut",
-        "type": "object"
-      },
-      "KiteDownloadRow": {
-        "properties": {
-          "bars": {
-            "title": "Bars",
-            "type": "integer"
-          },
-          "error": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Error"
-          },
-          "symbol": {
-            "title": "Symbol",
-            "type": "string"
-          }
-        },
-        "required": [
-          "symbol",
-          "bars",
-          "error"
-        ],
-        "title": "KiteDownloadRow",
+        "title": "InstrumentPage",
         "type": "object"
       },
       "KiteLoginUrl": {
@@ -916,17 +784,6 @@
             "title": "Connected",
             "type": "boolean"
           },
-          "download": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/KiteDownloadOut"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The latest download, if any."
-          },
           "expires_at": {
             "anyOf": [
               {
@@ -955,8 +812,7 @@
           "configured",
           "connected",
           "kite_user",
-          "expires_at",
-          "download"
+          "expires_at"
         ],
         "title": "KiteStatusOut",
         "type": "object"
@@ -1619,6 +1475,98 @@
         "title": "Problem",
         "type": "object"
       },
+      "QuoteOut": {
+        "properties": {
+          "high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "High"
+          },
+          "low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Low"
+          },
+          "market_open": {
+            "title": "Market Open",
+            "type": "boolean"
+          },
+          "open": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Open"
+          },
+          "previous_close": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Close"
+          },
+          "price": {
+            "title": "Price",
+            "type": "number"
+          },
+          "time": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time"
+          },
+          "volume": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Shares traded today; null for an index.",
+            "title": "Volume"
+          }
+        },
+        "required": [
+          "price",
+          "previous_close",
+          "open",
+          "high",
+          "low",
+          "volume",
+          "time",
+          "market_open"
+        ],
+        "title": "QuoteOut",
+        "type": "object"
+      },
       "ResultsOut": {
         "properties": {
           "equity": {
@@ -1984,36 +1932,6 @@
           }
         },
         "title": "Summary",
-        "type": "object"
-      },
-      "TimeframeCoverage": {
-        "properties": {
-          "bars": {
-            "title": "Bars",
-            "type": "integer"
-          },
-          "first": {
-            "format": "date-time",
-            "title": "First",
-            "type": "string"
-          },
-          "last": {
-            "format": "date-time",
-            "title": "Last",
-            "type": "string"
-          },
-          "timeframe": {
-            "title": "Timeframe",
-            "type": "string"
-          }
-        },
-        "required": [
-          "timeframe",
-          "first",
-          "last",
-          "bars"
-        ],
-        "title": "TimeframeCoverage",
         "type": "object"
       },
       "TokenOut": {
@@ -3164,7 +3082,7 @@
     },
     "/instruments": {
       "get": {
-        "description": "Instruments with stored market data, and the timeframes and dates covered.",
+        "description": "Stocks, ETFs and indices on Kite. Symbols that start with ``q`` come first.",
         "operationId": "instruments_instruments_get",
         "parameters": [
           {
@@ -3182,6 +3100,26 @@
           },
           {
             "in": "query",
+            "name": "segment",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "EQ",
+                    "INDEX"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Segment"
+            }
+          },
+          {
+            "in": "query",
             "name": "limit",
             "required": false,
             "schema": {
@@ -3191,6 +3129,17 @@
               "title": "Limit",
               "type": "integer"
             }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
           }
         ],
         "responses": {
@@ -3198,52 +3147,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/InstrumentOut"
-                  },
-                  "title": "Response Instruments Instruments Get",
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Instruments",
-        "tags": [
-          "reference"
-        ]
-      }
-    },
-    "/kite/download": {
-      "post": {
-        "operationId": "download_kite_download_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/KiteDownloadIn"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "202": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/KiteStatusOut"
+                  "$ref": "#/components/schemas/InstrumentPage"
                 }
               }
             },
@@ -3265,9 +3169,9 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "Download",
+        "summary": "Instruments",
         "tags": [
-          "kite"
+          "market"
         ]
       }
     },
@@ -3391,6 +3295,168 @@
         "summary": "Kite Status",
         "tags": [
           "kite"
+        ]
+      }
+    },
+    "/market/instrument": {
+      "get": {
+        "operationId": "instrument_market_instrument_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "instrument",
+            "required": true,
+            "schema": {
+              "title": "Instrument",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstrumentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Instrument",
+        "tags": [
+          "market"
+        ]
+      }
+    },
+    "/market/prices": {
+      "get": {
+        "description": "Price history up to now; days not stored yet are downloaded first.",
+        "operationId": "prices_market_prices_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "timeframe",
+            "required": false,
+            "schema": {
+              "default": "1d",
+              "enum": [
+                "1m",
+                "3m",
+                "5m",
+                "15m",
+                "30m",
+                "1h",
+                "1d"
+              ],
+              "title": "Timeframe",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "instrument",
+            "required": true,
+            "schema": {
+              "title": "Instrument",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PricesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Prices",
+        "tags": [
+          "market"
+        ]
+      }
+    },
+    "/market/quote": {
+      "get": {
+        "description": "The latest price, straight from Kite.",
+        "operationId": "quote_market_quote_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "instrument",
+            "required": true,
+            "schema": {
+              "title": "Instrument",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuoteOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Quote",
+        "tags": [
+          "market"
         ]
       }
     },
@@ -3809,7 +3875,7 @@
     },
     "/strategies/validate": {
       "post": {
-        "description": "Check a spec without saving it: schema, compiler rules, charges profile and that the\ninstruments have market data. Errors and warnings carry a JSON path into the spec.\n``metadata.created_by`` may be left out; the server fills it in on save.",
+        "description": "Check a spec without saving it: schema, compiler rules, charges profile and that the\ninstruments are on Kite's list. Errors and warnings carry a JSON path into the spec.\n``metadata.created_by`` may be left out; the server fills it in on save.",
         "operationId": "validate_strategies_validate_post",
         "requestBody": {
           "content": {

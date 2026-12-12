@@ -39,13 +39,17 @@ class Instrument(Base):
     name: Mapped[str] = mapped_column(String(200), default="")
     tick_size: Mapped[float] = mapped_column(Numeric(12, 4, asdecimal=False))
     lot_size: Mapped[int] = mapped_column(Integer, default=1)
+    kite_token: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    """Kite's id; null when Kite doesn't list it (delisted, or never synced)."""
+    kite_symbol: Mapped[str | None] = mapped_column(String(64), nullable=True)
     created_at: Mapped[dt.datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
 
 
 class Ohlcv(Base):
-    """Raw (unadjusted) bars. TimescaleDB hypertable partitioned on ``ts``."""
+    """Bars as their source sent them (Kite: adjusted; others: raw, with corporate_actions rows).
+    TimescaleDB hypertable partitioned on ``ts``."""
 
     __tablename__ = "ohlcv"
     __table_args__ = (
@@ -91,3 +95,19 @@ class CorporateActionRow(Base):
     ratio_old: Mapped[float | None] = mapped_column(Float, nullable=True)
     amount: Mapped[float | None] = mapped_column(Float, nullable=True)
     source: Mapped[str] = mapped_column(String(32), default="")
+
+
+class PriceCoverage(Base):
+    """Days already downloaded from Kite. Bars without a row here came from another source."""
+
+    __tablename__ = "price_coverage"
+
+    instrument_id: Mapped[int] = mapped_column(
+        ForeignKey("instruments.id", ondelete="CASCADE"), primary_key=True
+    )
+    timeframe: Mapped[str] = mapped_column(String(4), primary_key=True)
+    start_date: Mapped[dt.date] = mapped_column(Date)
+    end_date: Mapped[dt.date] = mapped_column(Date)
+    updated_at: Mapped[dt.datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )

@@ -110,8 +110,8 @@ percent_equity, risk_percent (needs exit.stop_loss).
 integers (14, not 14.0).
 - Every indicator operand lists all its params explicitly, plus "source" and "output" when \
 the indicator needs them.
-- Use only instruments listed in the request as having market data, and a backtest date \
-range inside their coverage, unless the user asks for something specific.
+- Any stock or index on NSE can be used, by its exact trading symbol (RELIANCE, M&M, NIFTY50); \
+prices are downloaded automatically, daily ones back to 2000.
 - metadata.version and metadata.created_by are set by the server; write 1 and "ai".
 - When unstated, choose sensible defaults and list each one in `assumptions`: instrument, \
 timeframe, segment, indicator periods, backtest dates (the most recent ~5 years of available \
@@ -202,9 +202,9 @@ def user_message(
 ) -> str:
     parts = [f"Today is {today}."]
     if instruments:
-        parts.append("Instruments with market data:\n" + "\n".join(f"- {i}" for i in instruments))
+        parts.append("Instruments used here before:\n" + "\n".join(f"- {i}" for i in instruments))
     else:
-        parts.append("No market data is loaded yet; pick a liquid NSE stock and say so.")
+        parts.append("If no stock is named, pick a liquid NSE one and say so.")
     if current is not None:
         parts.append(
             "Current strategy spec:\n```json\n" + json.dumps(current, indent=1) + "\n```\n"

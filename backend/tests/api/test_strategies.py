@@ -74,7 +74,7 @@ def test_validate_endpoint(client: TestClient, auth: dict[str, str]) -> None:
     by_location = {e["location"]: e["message"] for e in out["errors"]}
     assert "cannot compare" in by_location["entry.long.conditions[0]"]
     assert "unknown charges profile 'acme'" in by_location["backtest.charges_profile"]
-    assert by_location["universe.instruments[1]"] == "no market data for NSE:NOPE"
+    assert "NSE:NOPE isn't in Kite's list" in by_location["universe.instruments[1]"]
     assert by_location == {e["location"]: e["message"] for e in out["errors"]}
 
     profile = copy.deepcopy(ema_spec())

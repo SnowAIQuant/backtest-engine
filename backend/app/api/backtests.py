@@ -5,11 +5,12 @@ from __future__ import annotations
 import datetime as dt
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, Query, status
+import pandas as pd
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
-from app.api.deps import DB, CurrentUser, EnqueueDep
+from app.api.deps import DB, CurrentUser, EnqueueDep, MarketDep, require_kite
 from app.api.schemas import (
     BacktestIn,
     EventsOut,
@@ -60,6 +61,19 @@ def check_limits(spec: StrategySpec) -> None:
         )
 
 
+def prices_out(instrument: str, timeframe: str, bars: pd.DataFrame) -> PricesOut:
+    return PricesOut(
+        instrument=instrument,
+        timeframe=timeframe,
+        ts=[int(t.value // 1_000_000_000) for t in bars["ts"]],
+        open=bars["open"].tolist(),
+        high=bars["high"].tolist(),
+        low=bars["low"].tolist(),
+        close=bars["close"].tolist(),
+        volume=[float(v) for v in bars["volume"]],
+    )
+
+
 def run_out(run: BacktestRun) -> RunOut:
     version: StrategyVersion = run.version
     spec = version.spec
@@ -96,7 +110,7 @@ def owned_run(db: DB, user: User, run_id: int) -> BacktestRun:
     return run
 
 
-@router.post("", status_code=status.HTTP_202_ACCEPTED)
+@router.post("", status_code=status.HTTP_202_ACCEPTED, dependencies=[Depends(require_kite)])
 def create_backtest(body: BacktestIn, db: DB, user: CurrentUser, enqueue: EnqueueDep) -> RunOut:
     """Queue a backtest of a saved strategy version. Poll GET /backtests/{id} for progress."""
     s = get_settings()
@@ -204,7 +218,9 @@ def get_events(
 
 
 @router.get("/{run_id}/prices")
-def get_prices(run_id: int, instrument: str, db: DB, user: CurrentUser) -> PricesOut:
+def get_prices(
+    run_id: int, instrument: str, db: DB, user: CurrentUser, market: MarketDep
+) -> PricesOut:
     """Adjusted OHLCV of one of the run's instruments over the run's period (for charts)."""
     run = owned_run(db, user, run_id)
     spec = run.version.spec
@@ -213,6 +229,13 @@ def get_prices(run_id: int, instrument: str, db: DB, user: CurrentUser) -> Price
         raise HTTPException(status.HTTP_404_NOT_FOUND, f"{instrument} is not in this backtest")
     parsed = parse_strategy(spec)
     exchange, symbol = instrument.split(":", 1)
+    market.ensure(
+        exchange,
+        symbol,
+        parsed.timeframe,
+        parsed.backtest.start_date,
+        parsed.backtest.end_date,
+    )
     start, end = load_window(parsed, 0)
     start = max(start, dt.datetime.combine(parsed.backtest.start_date, dt.time(), dt.UTC))
     bars = load_bars(
@@ -226,13 +249,4 @@ def get_prices(run_id: int, instrument: str, db: DB, user: CurrentUser) -> Price
     )
     if len(bars) > MAX_PRICE_BARS:
         bars = bars.iloc[-MAX_PRICE_BARS:]
-    return PricesOut(
-        instrument=instrument,
-        timeframe=parsed.timeframe,
-        ts=[int(t.value // 1_000_000_000) for t in bars["ts"]],
-        open=bars["open"].tolist(),
-        high=bars["high"].tolist(),
-        low=bars["low"].tolist(),
-        close=bars["close"].tolist(),
-        volume=[float(v) for v in bars["volume"]],
-    )
+    return prices_out(instrument, parsed.timeframe, bars)

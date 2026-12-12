@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import get_settings
 from app.core.db import session_factory
+from app.data.market import DAILY_FROM, MarketDataError
 from app.engine.backtest import run_backtest
 from app.engine.compiler import CompileError, compile_strategy
 from app.engine.inputs import load_benchmark, load_inputs
@@ -31,6 +32,7 @@ from app.store.results import (
     summary_payload,
     trades_payload,
 )
+from app.workers.market_data import ensure_inputs, market_for
 
 log = logging.getLogger(__name__)
 
@@ -65,7 +67,9 @@ def execute_run(run_id: int, factory: sessionmaker[Session] | None = None) -> st
             return run.status
         started = time.monotonic()
         deadline = started + settings.job_timeout_seconds
-        _set(session, run, status="running", stage="loading data", progress=0.02, started_at=_now())
+        _set(
+            session, run, status="running", stage="getting prices", progress=0.02, started_at=_now()
+        )
         try:
             _execute(session, run, deadline)
         except JobError as exc:
@@ -90,9 +94,11 @@ def _execute(session: Session, run: BacktestRun, deadline: float) -> None:
         warmup = compile_strategy(spec).warmup_bars
     except CompileError as exc:
         raise JobError(str(exc)) from exc
+    market = market_for(run.owner_id)
     try:
+        ensure_inputs(market, spec, warmup)
         data, infos = load_inputs(session, spec, warmup)
-    except LookupError as exc:
+    except (LookupError, MarketDataError) as exc:
         raise JobError(str(exc)) from exc
     total = sum(len(frame) for frame in data.values())
     if total == 0:
@@ -128,10 +134,12 @@ def _execute(session: Session, run: BacktestRun, deadline: float) -> None:
     bench_note = None
     if bench_key:
         try:
+            exchange, symbol = bench_key.split(":", 1)
+            market.ensure(exchange, symbol, "1d", DAILY_FROM, spec.backtest.end_date)
             bench_bars = load_benchmark(session, spec, bench_key)
             if bench_bars.empty:
                 bench_bars, bench_note = None, f"no {bench_key} bars in the period"
-        except LookupError as exc:
+        except (LookupError, MarketDataError) as exc:
             bench_note = str(exc)
     try:
         metrics = compute_metrics(result, bench_bars, benchmark_name=bench_key or "")

@@ -1,4 +1,4 @@
-"""Connecting Kite from the app and downloading with it: fake Kite and Redis, real database."""
+"""Connecting Kite from the app: fake Kite and Redis, real database."""
 
 from __future__ import annotations
 
@@ -10,36 +10,13 @@ from urllib.parse import parse_qs, urlparse
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
-from sqlalchemy.orm import Session, sessionmaker
 
-from app.api.kite import get_kite_client, get_kite_enqueue
+from app.api.kite import get_kite_client
 from app.core.config import get_settings
 from app.data import kite_session
 from app.data.kite_session import redis_store
-from app.data.repository import load_bars
 from app.main import app
-from app.workers.kite_jobs import LOCK, run_download
-from tests.api.conftest import signup
-from tests.data.test_kite import FakeKite, source
-
-
-class FakeStore:
-    def __init__(self) -> None:
-        self.data: dict[str, str] = {}
-        self.ttl: dict[str, int | None] = {}
-
-    def get(self, name: str) -> Any:
-        return self.data.get(name)
-
-    def set(self, name: str, value: str, *, ex: int | None = None, nx: bool = False) -> Any:
-        if nx and name in self.data:
-            return None
-        self.data[name], self.ttl[name] = value, ex
-        return True
-
-    def delete(self, *names: str) -> Any:
-        for n in names:
-            self.data.pop(n, None)
+from tests.api.conftest import FakeStore, signup
 
 
 class FakeLogin:
@@ -59,10 +36,6 @@ class FakeLogin:
         self.invalidated.append(token)
 
 
-class TokenException(Exception):  # noqa: N818 (named like kiteconnect's)
-    pass
-
-
 @pytest.fixture
 def store(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> Iterator[FakeStore]:
     s = FakeStore()
@@ -71,7 +44,6 @@ def store(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> Iterator[FakeS
     login = FakeLogin()
     app.dependency_overrides[redis_store] = lambda: s
     app.dependency_overrides[get_kite_client] = lambda: lambda settings: login
-    app.dependency_overrides[get_kite_enqueue] = lambda: lambda *a: "task"
     yield s
 
 
@@ -126,66 +98,13 @@ def test_errors(
     store: FakeStore,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    order = {"symbols": ["RELIANCE"], "start": "2024-01-01"}
     assert client.get("/kite/status").status_code == 401
-    assert client.post("/kite/download", json=order, headers=auth).status_code == 409
     bad = {"request_token": "bad", "state": state_for(client, auth)}
     assert client.post("/kite/session", json=bad, headers=auth).status_code == 502
     connect(client, auth)
-    assert client.post("/kite/download", json=order, headers=auth).status_code == 202
-    assert client.post("/kite/download", json=order, headers=auth).status_code == 429
     monkeypatch.setattr(get_settings(), "kite_api_secret", None)
     assert client.get("/kite/status", headers=auth).json()["configured"] is False
     assert client.post("/kite/login-url", headers=auth).status_code == 503
-
-
-def test_download(
-    client: TestClient,
-    auth: dict[str, str],
-    store: FakeStore,
-    factory: sessionmaker[Session],
-) -> None:
-    kite = FakeKite()
-    app.dependency_overrides[get_kite_enqueue] = lambda: (
-        lambda *a: run_download(
-            *a, store=store, source_for=lambda s, token: source(kite), factory=factory
-        )
-    )
-    connect(client, auth)
-    body = {"symbols": ["reliance", " RELIANCE", "NOPE"], "start": "2024-06-03"}
-    job = client.post("/kite/download", json=body, headers=auth).json()["download"]
-    assert job["status"] == "succeeded" and job["total"] == 2
-    good, bad = job["results"]
-    assert good["symbol"] == "RELIANCE" and good["bars"] > 0 and good["error"] is None
-    assert "NOPE is not an equity" in bad["error"]  # reported; the rest still ran
-    assert LOCK not in store.data
-
-    # a later start still refreshes from the first stored bar, so there's no seam
-    kite.calls.clear()
-    body = {"symbols": ["RELIANCE"], "start": "2024-12-02"}
-    assert client.post("/kite/download", json=body, headers=auth).status_code == 202
-    assert kite.calls[0][1].date() == dt.date(2024, 6, 3)
-    with factory() as s:
-        assert len(load_bars(s, "NSE", "RELIANCE", "1d")) == good["bars"]
-
-
-def test_a_login_ended_by_kite_is_forgotten(
-    client: TestClient, auth: dict[str, str], store: FakeStore, factory: sessionmaker[Session]
-) -> None:
-    class Ended(FakeKite):
-        def historical_data(self, *a: Any) -> list[dict[str, Any]]:
-            raise TokenException("Incorrect access_token")
-
-    app.dependency_overrides[get_kite_enqueue] = lambda: (
-        lambda *a: run_download(
-            *a, store=store, source_for=lambda s, token: source(Ended()), factory=factory
-        )
-    )
-    connect(client, auth)
-    body = {"symbols": ["RELIANCE"], "start": "2024-06-03"}
-    r = client.post("/kite/download", json=body, headers=auth).json()
-    assert r["connected"] is False
-    assert r["download"]["status"] == "failed" and "Connect again" in r["download"]["error"]
 
 
 def test_login_expires_and_dies_with_the_keys(

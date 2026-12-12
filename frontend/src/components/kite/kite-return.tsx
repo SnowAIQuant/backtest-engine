@@ -3,11 +3,12 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef } from "react";
 
+import { takeReturnPath } from "@/components/kite/connect-button";
 import { LinkButton } from "@/components/link-button";
 import { ErrorNote, PageHeader } from "@/components/page-header";
 import { useConnectKite } from "@/lib/queries";
 
-/** Where Kite sends the browser after its login page. Swaps the one-time token, then Settings. */
+/** Where Kite sends the browser after its login page. Swaps the one-time token, then goes back. */
 export function KiteReturn() {
   const params = useSearchParams();
   const router = useRouter();
@@ -19,7 +20,7 @@ export function KiteReturn() {
   useEffect(() => {
     if (!token || !state || sent.current) return;
     sent.current = true;
-    mutate({ request_token: token, state }, { onSuccess: () => router.replace("/settings") });
+    mutate({ request_token: token, state }, { onSuccess: () => router.replace(takeReturnPath()) });
   }, [token, state, mutate, router]);
 
   const problem = error ?? (token && state ? null : new Error("The Kite login wasn't completed."));
@@ -29,8 +30,8 @@ export function KiteReturn() {
       {problem ? (
         <div className="flex flex-col items-start gap-4">
           <ErrorNote error={problem} />
-          <LinkButton href="/settings" variant="outline">
-            Back to Settings
+          <LinkButton href="/stocks" variant="outline">
+            Try again
           </LinkButton>
         </div>
       ) : (

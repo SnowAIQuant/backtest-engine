@@ -5,10 +5,10 @@ from __future__ import annotations
 import datetime as dt
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy import select
 
-from app.api.deps import DB, CurrentUser
+from app.api.deps import DB, CurrentUser, fresh_catalog
 from app.api.schemas import (
     Problem,
     SpecIn,
@@ -88,10 +88,10 @@ def _without_version(spec: dict[str, Any]) -> dict[str, Any]:
     return {**spec, "metadata": {k: v for k, v in spec["metadata"].items() if k != "version"}}
 
 
-@router.post("/validate")
+@router.post("/validate", dependencies=[Depends(fresh_catalog)])
 def validate(body: SpecIn, db: DB, user: CurrentUser) -> ValidationOut:
     """Check a spec without saving it: schema, compiler rules, charges profile and that the
-    instruments have market data. Errors and warnings carry a JSON path into the spec.
+    instruments are on Kite's list. Errors and warnings carry a JSON path into the spec.
     ``metadata.created_by`` may be left out; the server fills it in on save."""
     return to_validation(validate_spec(stamped(body.spec, user, overwrite=False), db))
 
@@ -104,7 +104,7 @@ def list_strategies(db: DB, user: CurrentUser) -> list[StrategyOut]:
     return [StrategyOut.model_validate(s) for s in rows]
 
 
-@router.post("", status_code=status.HTTP_201_CREATED)
+@router.post("", dependencies=[Depends(fresh_catalog)], status_code=status.HTTP_201_CREATED)
 def create_strategy(body: SpecIn, db: DB, user: CurrentUser) -> StrategyDetail:
     spec, report = _checked(body, db, user)
     spec["metadata"]["version"] = 1
@@ -128,7 +128,7 @@ def get_strategy(strategy_id: int, db: DB, user: CurrentUser) -> StrategyDetail:
     return _detail(strategy, version_row(db, strategy).spec)
 
 
-@router.put("/{strategy_id}")
+@router.put("/{strategy_id}", dependencies=[Depends(fresh_catalog)])
 def save_strategy(strategy_id: int, body: SpecIn, db: DB, user: CurrentUser) -> StrategyDetail:
     """Save a new version. An unchanged spec (ignoring metadata.version) adds no version."""
     strategy = owned(db, user, strategy_id)

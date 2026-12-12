@@ -14,10 +14,11 @@ export type Validation = Schemas["ValidationOut"];
 export type AiProposal = Schemas["AiStrategyOut"];
 export type Optimisation = Schemas["OptimisationOut"];
 export type KiteStatus = Schemas["KiteStatusOut"];
-export type KiteDownload = Schemas["KiteDownloadOut"];
-export type KiteDownloadIn = Schemas["KiteDownloadIn"];
 export type OptimisationIn = Schemas["OptimisationIn"];
 export type Trial = Schemas["TrialOut"];
+export type Quote = Schemas["QuoteOut"];
+export type StocksQuery = NonNullable<paths["/instruments"]["get"]["parameters"]["query"]>;
+export type PricesQuery = paths["/market/prices"]["get"]["parameters"]["query"];
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 

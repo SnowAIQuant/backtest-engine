@@ -188,7 +188,7 @@ def test_unknown_instrument_is_repaired(
     fake = claude[0] = FakeClaude(submit(bad), submit(ema_spec()))
     assert ask(client, auth, "EMA crossover").status_code == 200
     (result,) = fake.requests[1]["messages"][2]["content"]
-    assert "no market data for NSE:NOPE" in result["content"]
+    assert "NSE:NOPE isn't in Kite's list" in result["content"]
 
 
 def test_unsupported_request(

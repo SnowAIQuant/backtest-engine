@@ -19,7 +19,7 @@ APP_TABLES = (
     "optimisation_trials, optimisations, ai_requests, backtest_results, backtest_runs, "
     "strategy_versions, strategies, users"
 )
-DATA_TABLES = "corporate_actions, ohlcv, instruments"
+DATA_TABLES = "price_coverage, corporate_actions, ohlcv, instruments"
 
 
 def test_database_engine() -> Engine:

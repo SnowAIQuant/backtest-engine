@@ -1,6 +1,7 @@
 "use client";
 
 import { Search, X } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 
 import { FieldProblems, NumberField, SelectField, TextField } from "@/components/builder/fields";
@@ -22,7 +23,8 @@ import {
   TIMEFRAMES,
 } from "@/lib/spec/model";
 import { insertIn, isObject, type Json, type Path } from "@/lib/spec/path";
-import { useChargesProfiles, useInstrumentSearch } from "@/lib/queries";
+import { stockHref } from "@/lib/stocks";
+import { useChargesProfiles, useStocks } from "@/lib/queries";
 
 // ------------------------------------------------------------------ instruments & timeframe
 
@@ -31,7 +33,7 @@ export function InstrumentsSection() {
   const [list] = useAt<Json[]>(["universe", "instruments"]);
   const instruments = Array.isArray(list) ? list : [];
   const [q, setQ] = useState("");
-  const search = useInstrumentSearch(useDebounced(q.trim(), 250));
+  const search = useStocks({ q: useDebounced(q.trim(), 250), segment: "EQ", limit: 8 });
   const has = (exchange: string, symbol: string) =>
     instruments.some((i) => isObject(i) && i.exchange === exchange && i.symbol === symbol);
   const add = (exchange: string, symbol: string) => {
@@ -60,7 +62,18 @@ export function InstrumentsSection() {
                 data-path={JSON.stringify(["universe", "instruments", i])}
               >
                 <span className="bg-muted inline-flex items-center gap-1 rounded-md py-0.5 pr-0.5 pl-2 text-sm">
-                  {label}
+                  {isObject(inst) ? (
+                    <Link
+                      href={stockHref(String(inst.symbol))}
+                      target="_blank"
+                      title="Open its chart in a new tab"
+                      className="hover:underline"
+                    >
+                      {label}
+                    </Link>
+                  ) : (
+                    label
+                  )}
                   <Button
                     variant="ghost"
                     size="icon-xs"
@@ -97,7 +110,7 @@ export function InstrumentsSection() {
             className="flex max-w-sm flex-col rounded-lg border text-sm"
             aria-label="Search results"
           >
-            {(search.data ?? []).map((r) => (
+            {(search.data?.items ?? []).map((r) => (
               <li key={r.key}>
                 <button
                   type="button"
@@ -109,16 +122,11 @@ export function InstrumentsSection() {
                     <span className="font-medium">{r.symbol}</span>{" "}
                     <span className="text-muted-foreground">{r.name}</span>
                   </span>
-                  <span className="text-muted-foreground text-xs">
-                    {r.data.map((d) => d.timeframe).join(", ") || "no data"}
-                  </span>
                 </button>
               </li>
             ))}
-            {search.data?.length === 0 && (
-              <li className="text-muted-foreground px-2.5 py-1.5">
-                No stored instruments match. Enter adds it anyway.
-              </li>
+            {search.data?.total === 0 && (
+              <li className="text-muted-foreground px-2.5 py-1.5">Nothing on Kite matches.</li>
             )}
           </ul>
         )}

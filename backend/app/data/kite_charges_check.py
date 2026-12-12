@@ -44,7 +44,8 @@ def kite_total(note: dict[str, Any]) -> float:
 def compare(
     notes: list[dict[str, Any]], sent: list[dict[str, Any]]
 ) -> list[tuple[str, float, float]]:
-    """(label, Kite total, our total) per order, matched in order sent."""
+    """(label, Kite total, our total) per order, matched in order sent. Without the depository
+    fee on delivery sells, which Kite's contract notes leave out."""
     profiles = all_profiles()
     rows = []
     for order, note in zip(sent, notes, strict=True):
@@ -54,7 +55,11 @@ def compare(
             quantity=order["quantity"],
         )
         rows.append(
-            (f"{order['product']} {order['transaction_type']}", kite_total(note), ours.total)
+            (
+                f"{order['product']} {order['transaction_type']}",
+                kite_total(note),
+                ours.total - ours.dp,
+            )
         )
     return rows
 
@@ -69,7 +74,14 @@ def main(argv: list[str] | None = None) -> int:
 
     sent = orders(args.symbol, args.price, args.quantity)
     try:
-        notes = kite_client().get_virtual_contract_note(sent)
+        # Kite prices a buy and sell sent together as an intraday trade and a lone order as
+        # delivery, whatever the product says: so delivery goes one by one, intraday as a pair
+        client = kite_client()
+        notes = [
+            n
+            for batch in ([sent[0]], [sent[1]], sent[2:])
+            for n in client.get_virtual_contract_note(batch)
+        ]
     except KiteAuthError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1

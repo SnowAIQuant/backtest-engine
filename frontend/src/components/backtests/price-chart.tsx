@@ -6,7 +6,6 @@ import {
   type MouseEventParams,
   type SeriesMarker,
   type Time,
-  type UTCTimestamp,
 } from "lightweight-charts";
 import { useEffect, useMemo, useState } from "react";
 
@@ -16,23 +15,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { isRemoved, useChart } from "@/hooks/use-chart";
 import { useVizColors } from "@/hooks/use-viz-colors";
 import type { Trade } from "@/lib/api/client";
+import { chartTime, isoToChartTime } from "@/lib/chart-time";
 import { money, num } from "@/lib/format";
 import { usePrices } from "@/lib/queries";
-
-/**
- * Lightweight Charts shows times as UTC. Daily bars use their IST date ("YYYY-MM-DD"), which
- * gives calendar axis labels; intraday bars are shifted to IST wall-clock time.
- */
-const IST = 19_800;
-
-function chartTime(epochSeconds: number, intraday: boolean): Time {
-  const shifted = epochSeconds + IST;
-  if (intraday) return shifted as UTCTimestamp;
-  return new Date(shifted * 1000).toISOString().slice(0, 10);
-}
-
-const isoToChartTime = (iso: string, intraday: boolean) =>
-  chartTime(Math.round(Date.parse(iso) / 1000), intraday);
 
 type Hit = { kind: "entry" | "exit"; trade: Trade };
 

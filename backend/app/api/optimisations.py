@@ -5,11 +5,11 @@ from __future__ import annotations
 import datetime as dt
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, Query, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import func, select
 
 from app.api.backtests import check_limits
-from app.api.deps import DB, CurrentUser, HoldoutEnqueueDep, OptimiseEnqueueDep
+from app.api.deps import DB, CurrentUser, HoldoutEnqueueDep, OptimiseEnqueueDep, require_kite
 from app.api.schemas import HoldoutOut, OptimisationIn, OptimisationOut, TrialOut
 from app.api.strategies import owned, version_row
 from app.core.config import get_settings
@@ -91,7 +91,7 @@ def owned_optimisation(db: DB, user: User, optimisation_id: int) -> Optimisation
     return opt
 
 
-@router.post("", status_code=status.HTTP_202_ACCEPTED)
+@router.post("", status_code=status.HTTP_202_ACCEPTED, dependencies=[Depends(require_kite)])
 def create_optimisation(
     body: OptimisationIn, db: DB, user: CurrentUser, enqueue: OptimiseEnqueueDep
 ) -> OptimisationOut:
@@ -195,7 +195,11 @@ def list_trials(
     ]
 
 
-@router.post("/{optimisation_id}/holdout", status_code=status.HTTP_202_ACCEPTED)
+@router.post(
+    "/{optimisation_id}/holdout",
+    status_code=status.HTTP_202_ACCEPTED,
+    dependencies=[Depends(require_kite)],
+)
 def reveal_holdout(
     optimisation_id: int, db: DB, user: CurrentUser, enqueue: HoldoutEnqueueDep
 ) -> OptimisationOut:

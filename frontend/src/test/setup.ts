@@ -56,7 +56,7 @@ vi.stubGlobal("fetch", async (input: Request | string, init?: RequestInit) => {
         },
       ]);
     case "/instruments":
-      return json([]);
+      return json({ total: 0, items: [] });
     case "/strategies/validate":
       return json(fakeApi.validate((body as { spec: unknown }).spec));
     case "/ai/strategy-from-text": {

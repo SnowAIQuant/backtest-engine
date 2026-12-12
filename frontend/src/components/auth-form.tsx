@@ -29,7 +29,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
         signup ? api.POST("/auth/signup", { body }) : api.POST("/auth/login", { body }),
       );
       setSession(out.access_token, out.user.email);
-      router.replace("/strategies");
+      router.replace("/stocks");
     } catch (e) {
       setError(e instanceof Error ? e.message : "something went wrong");
       setPending(false);

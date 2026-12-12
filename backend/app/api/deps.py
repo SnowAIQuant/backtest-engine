@@ -2,14 +2,19 @@
 
 from __future__ import annotations
 
+import contextlib
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
-from app.core.db import get_db
+from app.core.config import get_settings
+from app.core.db import get_db, session_factory
 from app.core.security import decode_access_token
+from app.data import kite_session
+from app.data.kite_session import Store, redis_store
+from app.data.market import CONNECT_FIRST, Market, MarketDataError
 from app.store.models import User
 from app.workers.jobs import Enqueue
 from app.workers.optimise_jobs import HoldoutEnqueue, OptimiseEnqueue
@@ -60,3 +65,26 @@ def get_holdout_enqueue() -> HoldoutEnqueue:
 
 OptimiseEnqueueDep = Annotated[OptimiseEnqueue, Depends(get_optimise_enqueue)]
 HoldoutEnqueueDep = Annotated[HoldoutEnqueue, Depends(get_holdout_enqueue)]
+
+
+StoreDep = Annotated[Store, Depends(redis_store)]
+
+
+def require_kite(user: CurrentUser, store: StoreDep) -> None:
+    """Everything that uses prices needs the user's Kite login."""
+    if kite_session.load(store, get_settings(), user.id) is None:
+        raise MarketDataError(CONNECT_FIRST, 409)
+
+
+def get_market(user: CurrentUser, store: StoreDep) -> Market:
+    return Market(user.id, lambda: store, get_settings(), session_factory())
+
+
+MarketDep = Annotated[Market, Depends(get_market)]
+
+
+def fresh_catalog(market: MarketDep) -> None:
+    """Refresh the list of instruments specs are checked against, if Kite can be asked now;
+    otherwise the last known list is used."""
+    with contextlib.suppress(MarketDataError):
+        market.sync_catalog()

@@ -5,9 +5,9 @@ Examples (run from backend/):
     python -m app.data.ingest --symbol ^NSEI --timeframe 1d --start 2016-12-01
     python -m app.data.ingest --source csv --file bars.csv --symbol SBIN --exchange NSE \
         --timeframe 5m --start 2024-01-01
-    # Zerodha Kite (easiest in the app: Settings > Zerodha Kite; or python -m app.data.kite_login)
-    python -m app.data.ingest --source kite --symbol RELIANCE TCS "NIFTY 50" \
-        --timeframe 1d --start 2015-01-01
+
+The app itself gets its prices from Kite (``app/data/market.py``). This is a development tool:
+what it stores is replaced the first time the app uses the instrument.
 """
 
 from __future__ import annotations
@@ -20,7 +20,6 @@ from pathlib import Path
 import pandas as pd
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.core.config import get_settings
 from app.core.db import SessionLocal
 from app.data.calendar import nse_calendar
 from app.data.quality import check_bars
@@ -68,9 +67,7 @@ def ingest(
     with session_factory.begin() as session:
         instrument = upsert_instrument(session, info)
         written = upsert_bars(session, instrument.id, request.timeframe, bars)
-        n_actions = replace_actions(
-            session, instrument.id, result.actions, result.actions_source or result.source
-        )
+        n_actions = replace_actions(session, instrument.id, result.actions, result.source)
         if actions_from:
             n_actions += replace_actions(session, instrument.id, extra, actions_from[0])
     print(
@@ -86,13 +83,13 @@ def main(argv: list[str] | None = None) -> int:
         description=__doc__,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    parser.add_argument("--source", choices=["yfinance", "csv", "kite"], default="yfinance")
+    parser.add_argument("--source", choices=["yfinance", "csv"], default="yfinance")
     parser.add_argument(
         "--symbol",
         required=True,
         nargs="+",
-        help='RELIANCE.NS / ^NSEI (yfinance), RELIANCE (csv), RELIANCE / "NIFTY 50" / '
-        "BSE:SBIN (kite). Several symbols are ingested one after another.",
+        help="RELIANCE.NS / ^NSEI (yfinance), RELIANCE (csv). "
+        "Several symbols are ingested one after another.",
     )
     parser.add_argument("--timeframe", required=True, choices=TIMEFRAMES)
     parser.add_argument("--start", required=True, type=dt.date.fromisoformat)
@@ -103,7 +100,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--actions-from",
         choices=["yahoo"],
-        help="also store splits/dividends from Yahoo (csv source; kite always does)",
+        help="also store splits/dividends from Yahoo (csv source)",
     )
     args = parser.parse_args(argv)
 
@@ -115,13 +112,6 @@ def main(argv: list[str] | None = None) -> int:
             if len(args.symbol) > 1:
                 parser.error("the csv source takes one --symbol")
             source = CsvSource(args.file, exchange=args.exchange, segment=args.segment)
-        elif args.source == "kite":
-            from app.data.sources.kite_auth import kite_client
-            from app.data.sources.kite_source import KiteSource
-
-            source = KiteSource(
-                kite_client(), requests_per_second=get_settings().kite_requests_per_second
-            )
         else:
             source = YFinanceSource()
     except (RuntimeError, ImportError) as exc:  # missing credentials / optional dependency
@@ -141,7 +131,7 @@ def main(argv: list[str] | None = None) -> int:
         except (ValueError, LookupError) as exc:
             print(f"error: {symbol}: {exc}", file=sys.stderr)
             failed += 1
-        except Exception as exc:  # e.g. a Kite TokenException: stop, the rest would fail too
+        except Exception as exc:  # unexpected: stop
             print(f"error: {symbol}: {type(exc).__name__}: {exc}", file=sys.stderr)
             return 1
     if failed:

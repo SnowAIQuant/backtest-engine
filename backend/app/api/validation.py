@@ -92,7 +92,7 @@ def validate_spec(raw: Any, session: Session | None = None) -> Report:
                 report.errors.append(
                     (
                         ["universe", "instruments", i],
-                        f"no market data for {inst.exchange}:{inst.symbol}",
+                        f"{inst.exchange}:{inst.symbol} isn't in Kite's list of stocks and indices",
                     )
                 )
     report.spec = spec if report.valid else None

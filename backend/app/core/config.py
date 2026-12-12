@@ -43,11 +43,9 @@ class Settings(BaseSettings):
 
     # Natural-language strategies (app/ai). With no key the SDK's own credential lookup is
     # used (e.g. an `ant auth login` profile); without any, /ai returns 503.
-    # Zerodha Kite Connect (market data). The access token lives in kite_token_file, written
-    # by `python -m app.data.kite_login`; never in .env or the repo.
+    # Zerodha Kite Connect: the source of all market data. Users log in from the app.
     kite_api_key: str | None = None
     kite_api_secret: SecretStr | None = None
-    kite_token_file: str = "secrets/kite_token.json"
     kite_requests_per_second: float = 3.0
 
     # Which model answers /ai: "anthropic" (Claude API) or "local" (any OpenAI-compatible

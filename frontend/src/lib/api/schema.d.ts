@@ -244,28 +244,11 @@ export interface paths {
     };
     /**
      * Instruments
-     * @description Instruments with stored market data, and the timeframes and dates covered.
+     * @description Stocks, ETFs and indices on Kite. Symbols that start with ``q`` come first.
      */
     get: operations["instruments_instruments_get"];
     put?: never;
     post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/kite/download": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /** Download */
-    post: operations["download_kite_download_post"];
     delete?: never;
     options?: never;
     head?: never;
@@ -319,6 +302,63 @@ export interface paths {
     };
     /** Kite Status */
     get: operations["kite_status_kite_status_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/market/instrument": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Instrument */
+    get: operations["instrument_market_instrument_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/market/prices": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Prices
+     * @description Price history up to now; days not stored yet are downloaded first.
+     */
+    get: operations["prices_market_prices_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/market/quote": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Quote
+     * @description The latest price, straight from Kite.
+     */
+    get: operations["quote_market_quote_get"];
     put?: never;
     post?: never;
     delete?: never;
@@ -455,7 +495,7 @@ export interface paths {
     /**
      * Validate
      * @description Check a spec without saving it: schema, compiler rules, charges profile and that the
-     *     instruments have market data. Errors and warnings carry a JSON path into the spec.
+     *     instruments are on Kite's list. Errors and warnings carry a JSON path into the spec.
      *     ``metadata.created_by`` may be left out; the server fills it in on save.
      */
     post: operations["validate_strategies_validate_post"];
@@ -780,8 +820,6 @@ export interface components {
     };
     /** InstrumentOut */
     InstrumentOut: {
-      /** Data */
-      data: components["schemas"]["TimeframeCoverage"][];
       /** Exchange */
       exchange: string;
       /**
@@ -789,61 +827,22 @@ export interface components {
        * @description EXCHANGE:SYMBOL
        */
       key: string;
-      /** Lot Size */
-      lot_size: number;
       /** Name */
       name: string;
-      /** Segment */
-      segment: string;
+      /**
+       * Segment
+       * @enum {string}
+       */
+      segment: "EQ" | "INDEX";
       /** Symbol */
       symbol: string;
-      /** Tick Size */
-      tick_size: number;
     };
-    /** KiteDownloadIn */
-    KiteDownloadIn: {
-      /**
-       * Start
-       * Format: date
-       */
-      start: string;
-      /** Symbols */
-      symbols: string[];
-      /**
-       * Timeframe
-       * @default 1d
-       * @enum {string}
-       */
-      timeframe: "1m" | "3m" | "5m" | "15m" | "30m" | "1h" | "1d";
-    };
-    /** KiteDownloadOut */
-    KiteDownloadOut: {
-      /** Current */
-      current?: string | null;
-      /** Error */
-      error?: string | null;
-      /** Finished At */
-      finished_at?: string | null;
-      /** Results */
-      results: components["schemas"]["KiteDownloadRow"][];
-      /**
-       * Status
-       * @enum {string}
-       */
-      status: "queued" | "running" | "succeeded" | "failed";
-      /** Timeframe */
-      timeframe: string;
+    /** InstrumentPage */
+    InstrumentPage: {
+      /** Items */
+      items: components["schemas"]["InstrumentOut"][];
       /** Total */
       total: number;
-    };
-    /** KiteDownloadRow */
-    KiteDownloadRow: {
-      /** Bars */
-      bars: number;
-      /** Error */
-      error: string | null;
-      /** Symbol */
-      symbol: string;
     };
     /** KiteLoginUrl */
     KiteLoginUrl: {
@@ -866,8 +865,6 @@ export interface components {
       configured: boolean;
       /** Connected */
       connected: boolean;
-      /** @description The latest download, if any. */
-      download: components["schemas"]["KiteDownloadOut"] | null;
       /** Expires At */
       expires_at: string | null;
       /** Kite User */
@@ -1104,6 +1101,28 @@ export interface components {
        */
       path: (string | number)[];
     };
+    /** QuoteOut */
+    QuoteOut: {
+      /** High */
+      high: number | null;
+      /** Low */
+      low: number | null;
+      /** Market Open */
+      market_open: boolean;
+      /** Open */
+      open: number | null;
+      /** Previous Close */
+      previous_close: number | null;
+      /** Price */
+      price: number;
+      /** Time */
+      time: string | null;
+      /**
+       * Volume
+       * @description Shares traded today; null for an index.
+       */
+      volume: number | null;
+    };
     /** ResultsOut */
     ResultsOut: {
       equity: components["schemas"]["EquityOut"];
@@ -1241,23 +1260,6 @@ export interface components {
       trades?: number | null;
       /** Win Rate */
       win_rate?: number | null;
-    };
-    /** TimeframeCoverage */
-    TimeframeCoverage: {
-      /** Bars */
-      bars: number;
-      /**
-       * First
-       * Format: date-time
-       */
-      first: string;
-      /**
-       * Last
-       * Format: date-time
-       */
-      last: string;
-      /** Timeframe */
-      timeframe: string;
     };
     /** TokenOut */
     TokenOut: {
@@ -1859,7 +1861,9 @@ export interface operations {
       query?: {
         /** @description matches symbol or name, case-insensitive */
         q?: string;
+        segment?: ("EQ" | "INDEX") | null;
         limit?: number;
+        offset?: number;
       };
       header?: never;
       path?: never;
@@ -1873,40 +1877,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["InstrumentOut"][];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  download_kite_download_post: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["KiteDownloadIn"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      202: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["KiteStatusOut"];
+          "application/json": components["schemas"]["InstrumentPage"];
         };
       };
       /** @description Validation Error */
@@ -2009,6 +1980,100 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["KiteStatusOut"];
+        };
+      };
+    };
+  };
+  instrument_market_instrument_get: {
+    parameters: {
+      query: {
+        instrument: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InstrumentOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  prices_market_prices_get: {
+    parameters: {
+      query: {
+        timeframe?: "1m" | "3m" | "5m" | "15m" | "30m" | "1h" | "1d";
+        instrument: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PricesOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  quote_market_quote_get: {
+    parameters: {
+      query: {
+        instrument: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["QuoteOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
     };

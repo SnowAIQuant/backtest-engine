@@ -4,12 +4,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
   api,
+  ApiError,
   call,
-  type KiteDownloadIn,
   type KiteStatus,
   type Optimisation,
   type OptimisationIn,
+  type PricesQuery,
   type Run,
+  type StocksQuery,
 } from "@/lib/api/client";
 
 const ACTIVE = new Set(["queued", "running"]);
@@ -244,11 +246,49 @@ export function useChargesProfiles() {
   });
 }
 
-export function useInstrumentSearch(q: string) {
+/** A page of everything on Kite matching the search. */
+export function useStocks(query: StocksQuery) {
   return useQuery({
-    queryKey: ["instruments", q],
+    queryKey: ["instruments", query],
+    placeholderData: (previous) => previous,
+    staleTime: 60 * 60_000,
+    queryFn: () => call(api.GET("/instruments", { params: { query } })),
+  });
+}
+
+export function useStock(instrument: string) {
+  return useQuery({
+    queryKey: ["stock", instrument],
+    staleTime: Infinity,
+    queryFn: () => call(api.GET("/market/instrument", { params: { query: { instrument } } })),
+  });
+}
+
+/** The latest price, every 2 seconds while the market is open. */
+export function useQuote(instrument: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ["stock", instrument, "quote"],
+    enabled,
+    refetchInterval: ({ state: { error, data } }) => {
+      if (error) return error instanceof ApiError && error.status < 500 ? false : 10_000;
+      return data?.market_open ? 2000 : 60_000;
+    },
+    queryFn: () => call(api.GET("/market/quote", { params: { query: { instrument } } })),
+  });
+}
+
+/** Price history. The server downloads what it doesn't have, so the first load can be slow. */
+export function useStockPrices(
+  instrument: string,
+  timeframe: NonNullable<PricesQuery["timeframe"]>,
+  live: boolean,
+) {
+  return useQuery({
+    queryKey: ["stock", instrument, "prices", timeframe],
     staleTime: 60_000,
-    queryFn: () => call(api.GET("/instruments", { params: { query: { q, limit: 8 } } })),
+    refetchInterval: live ? 60_000 : false, // finished candles replace the ones built from quotes
+    queryFn: () =>
+      call(api.GET("/market/prices", { params: { query: { instrument, timeframe } } })),
   });
 }
 
@@ -265,30 +305,12 @@ export function useValidation(spec: unknown) {
 
 // ------------------------------------------------------------------ Zerodha Kite
 
-const kiteBusy = (k: KiteStatus | undefined) =>
-  k?.download?.status === "queued" || k?.download?.status === "running";
-
-/** The Kite login and latest download, polling while one runs. */
+/** The Kite login. Checked often enough to notice when it ends (about 06:00 IST). */
 export function useKiteStatus() {
-  const client = useQueryClient();
   return useQuery({
     queryKey: keys.kite,
-    queryFn: async () => {
-      const before = client.getQueryData<KiteStatus>(keys.kite);
-      const now = await call(api.GET("/kite/status"));
-      if (kiteBusy(before) && !kiteBusy(now))
-        void client.invalidateQueries({ queryKey: ["instruments"] });
-      return now;
-    },
-    refetchInterval: (q) => (kiteBusy(q.state.data) ? 1500 : false),
-  });
-}
-
-/** Every instrument with stored prices (the API's maximum page). */
-export function useLoadedInstruments() {
-  return useQuery({
-    queryKey: ["instruments", { all: true }],
-    queryFn: () => call(api.GET("/instruments", { params: { query: { limit: 100 } } })),
+    queryFn: () => call(api.GET("/kite/status")),
+    refetchInterval: 5 * 60_000,
   });
 }
 
@@ -311,6 +333,3 @@ export const useConnectKite = () =>
 
 export const useDisconnectKite = () =>
   useKiteMutation<void>(() => call(api.DELETE("/kite/session")));
-
-export const useStartKiteDownload = () =>
-  useKiteMutation((body: KiteDownloadIn) => call(api.POST("/kite/download", { body })));

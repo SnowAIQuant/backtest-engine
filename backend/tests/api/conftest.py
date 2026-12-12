@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import datetime as dt
 from collections.abc import Iterator
 from typing import Any
 
@@ -10,8 +11,11 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.api.deps import get_enqueue
+from app.api.deps import get_enqueue, require_kite
 from app.core.db import session_factory, set_session_factory
+from app.data.kite_session import redis_store
+from app.data.market import CATALOG_KEY
+from app.data.models import PriceCoverage
 from app.data.repository import upsert_bars, upsert_instrument
 from app.data.types import InstrumentInfo
 from app.main import app
@@ -40,6 +44,16 @@ def factory(db_engine: Engine) -> Iterator[sessionmaker[Session]]:
         ):
             inst = upsert_instrument(s, InstrumentInfo("NSE", symbol, seg, name))  # type: ignore[arg-type]
             upsert_bars(s, inst.id, "1d", synthetic_bars(500, seed=seed, intraday=False))
+            # as if just downloaded from Kite, so nothing here needs the network
+            inst.kite_token, inst.kite_symbol = seed, name if seg == "INDEX" else symbol
+            s.add(
+                PriceCoverage(
+                    instrument_id=inst.id,
+                    timeframe="1d",
+                    start_date=dt.date(2000, 1, 1),
+                    end_date=dt.date(2099, 1, 1),
+                )
+            )
     previous = session_factory()
     set_session_factory(f)
     yield f
@@ -67,9 +81,31 @@ def queue() -> Queue:
     return Queue()
 
 
+class FakeStore:
+    """Redis, in memory."""
+
+    def __init__(self) -> None:
+        self.data: dict[str, str] = {}
+        self.ttl: dict[str, int | None] = {}
+
+    def get(self, name: str) -> Any:
+        return self.data.get(name)
+
+    def set(self, name: str, value: str, *, ex: int | None = None) -> Any:
+        self.data[name], self.ttl[name] = value, ex
+
+    def delete(self, *names: str) -> Any:
+        for n in names:
+            self.data.pop(n, None)
+
+
 @pytest.fixture
 def client(factory: sessionmaker[Session], queue: Queue) -> Iterator[TestClient]:
     app.dependency_overrides[get_enqueue] = lambda: queue
+    redis = FakeStore()
+    redis.set(CATALOG_KEY, "today")
+    app.dependency_overrides[redis_store] = lambda: redis
+    app.dependency_overrides[require_kite] = lambda: None
     with TestClient(app) as c:
         yield c
     app.dependency_overrides.clear()
