@@ -11,7 +11,6 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from pydantic import SecretStr
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -47,7 +46,7 @@ class World:
         self.now = EVENING
         s = get_settings()
         real_now = dt.datetime.now(dt.UTC)
-        kite_session.save(self.store, s, 1, "token", "AB1234", real_now)
+        kite_session.save(self.store, s, 1, "key", "token", "AB1234", real_now)
 
     def market(self, user_id: int = 1) -> Market:
         return Market(
@@ -55,7 +54,7 @@ class World:
             lambda: self.store,
             get_settings(),
             self.factory,
-            source_for=lambda s, token: source(self.kite),
+            source_for=lambda s, login: source(self.kite),
             now=lambda: self.now,
         )
 
@@ -65,9 +64,7 @@ class World:
 
 
 @pytest.fixture
-def world(factory: sessionmaker[Session], monkeypatch: pytest.MonkeyPatch) -> World:
-    monkeypatch.setattr(get_settings(), "kite_api_key", "k")
-    monkeypatch.setattr(get_settings(), "kite_api_secret", SecretStr("shh"))
+def world(factory: sessionmaker[Session]) -> World:
     w = World(factory)
     w.market().sync_catalog()
     return w

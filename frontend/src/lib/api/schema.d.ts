@@ -255,6 +255,30 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/kite/keys": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Save Keys
+     * @description Save the user's own API key and secret. 409 if the key is linked to another user.
+     */
+    put: operations["save_keys_kite_keys_put"];
+    post?: never;
+    /**
+     * Remove
+     * @description Forget the keys and the link, so the Kite account can be used with another email.
+     */
+    delete: operations["remove_kite_keys_delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/kite/login-url": {
     parameters: {
       query?: never;
@@ -283,10 +307,14 @@ export interface paths {
     put?: never;
     /**
      * Connect
-     * @description Exchange the one-time ``request_token`` for a login that lasts until about 06:00 IST.
+     * @description Exchange the one-time ``request_token`` for a login that lasts until about 06:00 IST, and
+     *     link the Kite account to this user. 409 if it is linked to another one.
      */
     post: operations["connect_kite_session_post"];
-    /** Disconnect */
+    /**
+     * Disconnect
+     * @description Log out of Kite. The keys and the link stay.
+     */
     delete: operations["disconnect_kite_session_delete"];
     options?: never;
     head?: never;
@@ -844,6 +872,19 @@ export interface components {
       /** Total */
       total: number;
     };
+    /**
+     * KiteKeysIn
+     * @description From the user's own app at developers.kite.trade.
+     */
+    KiteKeysIn: {
+      /** Api Key */
+      api_key: string;
+      /**
+       * Api Secret
+       * Format: password
+       */
+      api_secret: string;
+    };
     /** KiteLoginUrl */
     KiteLoginUrl: {
       /** Url */
@@ -858,16 +899,19 @@ export interface components {
     };
     /** KiteStatusOut */
     KiteStatusOut: {
-      /**
-       * Configured
-       * @description Whether the server has a Kite API key and secret.
-       */
-      configured: boolean;
       /** Connected */
       connected: boolean;
       /** Expires At */
       expires_at: string | null;
-      /** Kite User */
+      /**
+       * Has Keys
+       * @description Whether the user has saved a Kite API key and secret.
+       */
+      has_keys: boolean;
+      /**
+       * Kite User
+       * @description The Zerodha account linked to this user.
+       */
       kite_user: string | null;
     };
     /**
@@ -1887,6 +1931,59 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  save_keys_kite_keys_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["KiteKeysIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["KiteStatusOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  remove_kite_keys_delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["KiteStatusOut"];
         };
       };
     };

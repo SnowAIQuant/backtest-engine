@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 
-import { ConnectKiteButton, KiteNotSetUp } from "@/components/kite/connect-button";
+import { ConnectKite, ConnectKiteButton } from "@/components/kite/connect-button";
 import { ErrorNote } from "@/components/page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useKiteStatus } from "@/lib/queries";
@@ -44,12 +44,13 @@ export function KiteGate({ children }: { children: React.ReactNode }) {
       <CardHeader>
         <CardTitle>Connect your Zerodha Kite account</CardTitle>
         <CardDescription>
-          Stocks and prices come from your Kite account, so connect it to start. You log in on
-          Zerodha&apos;s own page. This app only reads market data and never places orders.
+          Stocks and prices come from your own Kite account, so connect it to start. You log in on
+          Zerodha&apos;s own page. A Kite account can be linked to one email only. This app only
+          reads market data and never places orders.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
-        {kite.configured ? <ConnectKiteButton /> : <KiteNotSetUp />}
+        <ConnectKite hasKeys={kite.has_keys} />
         <p className="text-muted-foreground text-xs">
           Zerodha ends every login around 6 AM, so you&apos;ll be asked once a day.
         </p>

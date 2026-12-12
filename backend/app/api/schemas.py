@@ -5,7 +5,7 @@ from __future__ import annotations
 import datetime as dt
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, SecretStr
 
 from app.core.security import MAX_PASSWORD_BYTES
 from app.optimise.plan import OptimiseRequest
@@ -405,13 +405,21 @@ class KiteLoginUrl(BaseModel):
     url: str
 
 
+class KiteKeysIn(BaseModel):
+    """From the user's own app at developers.kite.trade."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+    api_key: str = Field(pattern=r"^[A-Za-z0-9]{6,64}$")
+    api_secret: SecretStr = Field(min_length=6, max_length=128)
+
+
 class KiteSessionIn(BaseModel):
     request_token: str = Field(min_length=1, max_length=200)
     state: str = Field(min_length=1, max_length=2000)
 
 
 class KiteStatusOut(BaseModel):
-    configured: bool = Field(description="Whether the server has a Kite API key and secret.")
+    has_keys: bool = Field(description="Whether the user has saved a Kite API key and secret.")
     connected: bool
-    kite_user: str | None
+    kite_user: str | None = Field(description="The Zerodha account linked to this user.")
     expires_at: dt.datetime | None

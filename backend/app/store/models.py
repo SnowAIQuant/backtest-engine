@@ -1,4 +1,4 @@
-"""Application tables. Schema changes go through Alembic (migrations 0003-0005)."""
+"""Application tables. Schema changes go through Alembic (migrations 0003-0007)."""
 
 from __future__ import annotations
 
@@ -19,6 +19,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -220,3 +221,29 @@ class OptimisationTrial(Base):
     error: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     optimisation: Mapped[Optimisation] = relationship(back_populates="trials")
+
+
+class KiteAccount(Base):
+    """A user's own Kite keys and the Zerodha account they logged in to with them.
+
+    ``kite_user`` is set by a successful login, and only then are the account and the API key
+    claimed: typing in someone else's key can't block its owner.
+    """
+
+    __tablename__ = "kite_accounts"
+    __table_args__ = (
+        Index(
+            "uq_kite_accounts_api_key",
+            "api_key",
+            unique=True,
+            postgresql_where=text("kite_user IS NOT NULL"),
+        ),
+    )
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    api_key: Mapped[str] = mapped_column(String(64))
+    api_secret: Mapped[str] = mapped_column(Text)  # encrypted: kite_session.seal
+    kite_user: Mapped[str | None] = mapped_column(String(32), unique=True, nullable=True)
+    created_at: Mapped[dt.datetime] = _now_column()

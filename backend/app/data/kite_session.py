@@ -1,8 +1,8 @@
 """Kite logins made from the app, one per user.
 
 Kept in Redis, not the database: a login is only good until about 06:00 IST, and Redis deletes
-it then. The token is encrypted (the key needs KITE_API_SECRET), because a Kite token can also
-place orders; this app never does.
+it then. Tokens and API secrets are encrypted with a key made from JWT_SECRET, because a Kite
+token can also place orders; this app never does.
 """
 
 from __future__ import annotations
@@ -37,22 +37,33 @@ def redis_store() -> Store:
 
 @dataclass(frozen=True)
 class KiteSession:
+    api_key: str
     access_token: str
     kite_user: str
     expires_at: dt.datetime
 
 
-def configured(s: Settings) -> bool:
-    return bool(s.kite_api_key and s.kite_api_secret and s.kite_api_secret.get_secret_value())
-
-
 def _cipher(s: Settings) -> Any:
     from cryptography.fernet import Fernet
 
-    if s.kite_api_secret is None:
-        raise RuntimeError("KITE_API_SECRET is not set")
-    secret = f"kite-session:{s.jwt_secret}:{s.kite_api_secret.get_secret_value()}"
+    secret = f"kite:{s.jwt_secret}"
     return Fernet(base64.urlsafe_b64encode(hashlib.sha256(secret.encode()).digest()))
+
+
+def seal(s: Settings, text: str) -> str:
+    sealed: bytes = _cipher(s).encrypt(text.encode())
+    return sealed.decode()
+
+
+def unseal(s: Settings, sealed: str) -> str | None:
+    """None if it was sealed under another JWT_SECRET."""
+    from cryptography.fernet import InvalidToken
+
+    try:
+        text: bytes = _cipher(s).decrypt(sealed.encode())
+    except InvalidToken:
+        return None
+    return text.decode()
 
 
 def _key(user_id: int) -> str:
@@ -60,30 +71,37 @@ def _key(user_id: int) -> str:
 
 
 def save(
-    store: Store, s: Settings, user_id: int, token: str, kite_user: str, now: dt.datetime
+    store: Store,
+    s: Settings,
+    user_id: int,
+    api_key: str,
+    token: str,
+    kite_user: str,
+    now: dt.datetime,
 ) -> KiteSession:
     expires = last_expiry(now) + dt.timedelta(days=1)
-    data = json.dumps({"token": token, "kite_user": kite_user, "expires_at": expires.isoformat()})
+    data = {
+        "api_key": api_key,
+        "token": token,
+        "kite_user": kite_user,
+        "expires_at": expires.isoformat(),
+    }
     seconds = max(1, int((expires - now).total_seconds()))
-    store.set(_key(user_id), _cipher(s).encrypt(data.encode()).decode(), ex=seconds)
-    return KiteSession(token, kite_user, expires)
+    store.set(_key(user_id), seal(s, json.dumps(data)), ex=seconds)
+    return KiteSession(api_key, token, kite_user, expires)
 
 
 def load(store: Store, s: Settings, user_id: int) -> KiteSession | None:
-    """The user's login, or None if there is none, it has expired, or the keys have changed."""
-    from cryptography.fernet import InvalidToken
-
-    raw = store.get(_key(user_id)) if configured(s) else None
-    if not raw:
+    """The user's login, or None if there is none, it has expired, or JWT_SECRET has changed."""
+    raw = store.get(_key(user_id))
+    text = unseal(s, raw) if raw else None
+    if text is None:
         return None
-    try:
-        data = json.loads(_cipher(s).decrypt(raw.encode()))
-    except InvalidToken:
-        return None
+    data = json.loads(text)
     expires = dt.datetime.fromisoformat(data["expires_at"])
     if expires <= dt.datetime.now(dt.UTC):
         return None
-    return KiteSession(data["token"], data["kite_user"], expires)
+    return KiteSession(data["api_key"], data["token"], data["kite_user"], expires)
 
 
 def forget(store: Store, user_id: int) -> None:

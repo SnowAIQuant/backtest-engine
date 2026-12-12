@@ -28,7 +28,7 @@ from app.core.config import Settings
 from app.data import kite_session
 from app.data.calendar import IST, SESSION_CLOSE, SESSION_OPEN, nse_calendar
 from app.data.ingest import drop_invalid
-from app.data.kite_session import Store
+from app.data.kite_session import KiteSession, Store
 from app.data.models import CorporateActionRow, Instrument, Ohlcv, PriceCoverage
 from app.data.repository import get_instrument, load_bars, upsert_bars
 from app.data.sources.kite_source import KiteSource, is_index
@@ -56,10 +56,10 @@ class MarketDataError(Exception):
 CONNECT_FIRST = "Connect your Zerodha Kite account first."
 
 
-def make_source(s: Settings, token: str) -> KiteSource:
+def make_source(s: Settings, login: KiteSession) -> KiteSource:
     from kiteconnect import KiteConnect
 
-    client = KiteConnect(api_key=s.kite_api_key, access_token=token, timeout=30)
+    client = KiteConnect(api_key=login.api_key, access_token=login.access_token, timeout=30)
     return KiteSource(client, requests_per_second=s.kite_requests_per_second)
 
 
@@ -85,7 +85,7 @@ class Market:
         store: Callable[[], Store],
         settings: Settings,
         factory: sessionmaker[Session],
-        source_for: Callable[[Settings, str], KiteSource] = make_source,
+        source_for: Callable[[Settings, KiteSession], KiteSource] = make_source,
         now: Callable[[], dt.datetime] = lambda: dt.datetime.now(dt.UTC),
     ) -> None:
         self.user_id = user_id
@@ -97,7 +97,7 @@ class Market:
         login = kite_session.load(self._store(), self._settings, self.user_id)
         if login is None:
             raise MarketDataError(CONNECT_FIRST, 409)
-        return self._source_for(self._settings, login.access_token)
+        return self._source_for(self._settings, login)
 
     def _ask(self, fn: Callable[..., Any], *args: Any) -> Any:
         """Call Kite, turning its errors into messages for the user."""

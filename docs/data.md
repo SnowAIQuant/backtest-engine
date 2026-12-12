@@ -82,15 +82,18 @@ RELIANCE around its 1:1 bonus on 2024-10-28 once the plan is active.
 
 ### Connecting
 
-Setup, once: in the Kite developer console set the app's redirect URL to
-`http://localhost:3000/settings/kite`, put `KITE_API_KEY` and `KITE_API_SECRET` in `.env`, and run
-`docker compose up -d --build`. The app then asks each user to connect after signing in. Kite
-ends logins around 06:00 IST.
+After signing in, each user enters the API key and secret of their own Kite app (redirect URL
+`http://localhost:3000/settings/kite`) and logs in on Kite's page. Kite ends logins around 06:00
+IST; the keys are kept (`kite_accounts`), so connecting again is one click.
 
+- **One email per Kite account.** A successful login links the Zerodha user ID and the API key to
+  that user; unique constraints refuse a second one. Only a login claims them, so typing in
+  someone else's key can't block its owner. "Remove Kite" in Settings frees both.
 - The round trip carries a signed `state` (10 minutes, tied to the user), so a Kite login can't
   be attached to someone else's account.
-- The Kite token is encrypted in Redis with a key derived from `JWT_SECRET` and
-  `KITE_API_SECRET`, expires with the login, and is never returned to the browser or logged.
+- API secrets (database) and Kite tokens (Redis, gone when the login ends) are encrypted with a
+  key derived from `JWT_SECRET`, and never returned to the browser or logged. Changing
+  `JWT_SECRET` means entering the keys again.
 - `docker compose exec api python -m app.data.kite_charges_check` compares our charges with
   Kite's calculator, using a login made in the app.
 

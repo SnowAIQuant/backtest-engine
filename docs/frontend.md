@@ -194,6 +194,8 @@ Nothing is saved or run automatically.
 - `KiteGate` (in the app shell) shows a connect prompt instead of every page except Settings and
   Learn until Kite is connected. If the login ends while a page is open, the page stays under a
   notice and connecting opens a new tab, so unsaved work isn't lost. Any 409 re-checks the login.
+- The first time, the prompt asks for the user's own API key and secret (`KiteKeysForm`); after
+  that it's one button.
 - Kite returns to `/settings/kite` (`KiteReturn`), which posts the one-time token once and goes
   back to where the user was.
 - `/stocks` lists and searches everything on Kite; `/stocks/[symbol]` has the price history

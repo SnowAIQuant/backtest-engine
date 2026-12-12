@@ -3,7 +3,6 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { KiteCard } from "@/components/kite/kite-card";
 import { KiteGate } from "@/components/kite/kite-gate";
 import { KiteReturn } from "@/components/kite/kite-return";
 import { fakeApi } from "@/test/setup";
@@ -22,7 +21,7 @@ function wrap(ui: React.ReactNode) {
 }
 
 const status = (extra: object = {}) => ({
-  configured: true,
+  has_keys: true,
   connected: false,
   kite_user: null,
   expires_at: null,
@@ -41,15 +40,6 @@ beforeEach(() => {
   sessionStorage.clear();
 });
 
-describe("KiteCard", () => {
-  it("says how to set it up when the server has no keys", async () => {
-    fakeApi.routes["GET /kite/status"] = reply(status({ configured: false }));
-    wrap(<KiteCard />);
-    expect(await screen.findByText(/set up on this server yet/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Connect Kite" })).not.toBeInTheDocument();
-  });
-});
-
 describe("KiteGate", () => {
   const page = <p>the page</p>;
 
@@ -58,6 +48,35 @@ describe("KiteGate", () => {
     wrap(<KiteGate>{page}</KiteGate>);
     expect(await screen.findByRole("button", { name: "Connect Kite" })).toBeInTheDocument();
     expect(screen.queryByText("the page")).not.toBeInTheDocument();
+  });
+
+  it("asks for the user's own keys the first time, and says when they're taken", async () => {
+    fakeApi.routes["GET /kite/status"] = reply(status({ has_keys: false }));
+    const detail = "This Kite API key is already linked to another email.";
+    fakeApi.routes["PUT /kite/keys"] = () => ({ status: 409, body: { detail } });
+    wrap(<KiteGate>{page}</KiteGate>);
+    await userEvent.type(await screen.findByLabelText("API key"), " mykey1 ");
+    await userEvent.type(screen.getByLabelText("API secret"), "mysecret");
+    await userEvent.click(screen.getByRole("button", { name: "Save and connect" }));
+    expect(await screen.findByText(detail)).toBeInTheDocument();
+    expect(fakeApi.calls.find((c) => c.path === "/kite/keys")!.body).toEqual({
+      api_key: "mykey1",
+      api_secret: "mysecret",
+    });
+    expect(fakeApi.calls.some((c) => c.path === "/kite/login-url")).toBe(false);
+  });
+
+  it("goes on to Kite once the keys are saved", async () => {
+    const assign = vi.fn();
+    vi.stubGlobal("location", { origin: "http://x", pathname: "/stocks", search: "", assign });
+    fakeApi.routes["GET /kite/status"] = reply(status({ has_keys: false }));
+    fakeApi.routes["PUT /kite/keys"] = reply(status());
+    fakeApi.routes["POST /kite/login-url"] = reply({ url: "https://kite.test/login" });
+    wrap(<KiteGate>{page}</KiteGate>);
+    await userEvent.type(await screen.findByLabelText("API key"), "mykey1");
+    await userEvent.type(screen.getByLabelText("API secret"), "mysecret");
+    await userEvent.click(screen.getByRole("button", { name: "Save and connect" }));
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("https://kite.test/login"));
   });
 
   it("leaves Settings and Learn open", () => {

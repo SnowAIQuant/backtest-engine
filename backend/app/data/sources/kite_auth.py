@@ -32,4 +32,4 @@ def kite_client(settings: Settings | None = None) -> Any:
     login = any_login(s)
     if login is None:
         raise KiteAuthError("not logged in to Kite: open the app and connect first")
-    return KiteConnect(api_key=s.kite_api_key, access_token=login.access_token)
+    return KiteConnect(api_key=login.api_key, access_token=login.access_token)

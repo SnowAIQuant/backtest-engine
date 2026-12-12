@@ -1,15 +1,16 @@
 "use client";
 
-import { ConnectKiteButton, KiteNotSetUp } from "@/components/kite/connect-button";
+import { ConnectKite } from "@/components/kite/connect-button";
 import { ErrorNote } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { dateTime } from "@/lib/format";
-import { useDisconnectKite, useKiteStatus } from "@/lib/queries";
+import { useDisconnectKite, useKiteStatus, useRemoveKite } from "@/lib/queries";
 
 export function KiteCard() {
   const { data: kite, error } = useKiteStatus();
   const disconnect = useDisconnectKite();
+  const remove = useRemoveKite();
   return (
     <Card>
       <CardHeader>
@@ -20,8 +21,7 @@ export function KiteCard() {
       </CardHeader>
       <CardContent className="flex flex-col gap-4 text-sm">
         {error && <ErrorNote error={error} />}
-        {kite && !kite.configured && <KiteNotSetUp />}
-        {kite?.configured && !kite.connected && <ConnectKiteButton />}
+        {kite && !kite.connected && <ConnectKite hasKeys={kite.has_keys} />}
         {kite?.connected && (
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span>
@@ -36,6 +36,28 @@ export function KiteCard() {
               Disconnect
             </Button>
           </div>
+        )}
+        {kite?.has_keys && (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-4">
+            <span className="text-muted-foreground max-w-sm">
+              Removing Kite deletes your saved keys
+              {kite.kite_user && ` and frees ${kite.kite_user} to be used with another email`}. Your
+              strategies and backtests stay.
+            </span>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={remove.isPending}
+              onClick={() => {
+                if (window.confirm("Remove Kite from this account?")) remove.mutate();
+              }}
+            >
+              Remove Kite
+            </Button>
+          </div>
+        )}
+        {(disconnect.error ?? remove.error) && (
+          <ErrorNote error={disconnect.error ?? remove.error} />
         )}
       </CardContent>
     </Card>

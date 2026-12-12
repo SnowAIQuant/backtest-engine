@@ -331,5 +331,12 @@ export const useConnectKite = () =>
     call(api.POST("/kite/session", { body })),
   );
 
+export const useSaveKiteKeys = () =>
+  useKiteMutation((body: { api_key: string; api_secret: string }) =>
+    call(api.PUT("/kite/keys", { body })),
+  );
+
+export const useRemoveKite = () => useKiteMutation<void>(() => call(api.DELETE("/kite/keys")));
+
 export const useDisconnectKite = () =>
   useKiteMutation<void>(() => call(api.DELETE("/kite/session")));

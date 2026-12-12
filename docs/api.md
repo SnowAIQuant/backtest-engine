@@ -159,10 +159,12 @@ See `docs/data.md`. All need a signed-in user; each user has their own Kite logi
 
 | Method | Path | |
 |---|---|---|
-| GET | `/kite/status` | `configured`, `connected`, `kite_user`, `expires_at` |
-| POST | `/kite/login-url` | Kite's login page, with a signed `state`. 503 if the server has no Kite keys |
-| POST | `/kite/session` | `{request_token, state}` from the return URL. 400: wrong or expired state; 502: Kite refused |
-| DELETE | `/kite/session` | disconnect |
+| GET | `/kite/status` | `has_keys`, `connected`, `kite_user` (the linked Zerodha account), `expires_at` |
+| PUT | `/kite/keys` | `{api_key, api_secret}`, the user's own. 409: the key is linked to another user |
+| DELETE | `/kite/keys` | forget the keys and free the Kite account |
+| POST | `/kite/login-url` | Kite's login page, with a signed `state`. 409 if no keys are saved |
+| POST | `/kite/session` | `{request_token, state}` from the return URL. 400: wrong or expired state; 409: this Kite account is linked to another user; 502: Kite refused |
+| DELETE | `/kite/session` | log out of Kite; the keys and link stay |
 
 Everything below, and starting a backtest, optimisation or holdout, answers **409** until Kite is
 connected, 403 if the Kite plan has no market data, and 502 if Kite can't be reached.

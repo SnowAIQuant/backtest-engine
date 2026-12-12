@@ -76,6 +76,15 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
               {signup ? "Sign in" : "Create an account"}
             </Link>
           </p>
+          {!signup && (
+            <details className="text-muted-foreground text-sm">
+              <summary className="cursor-pointer text-center">Forgot your password?</summary>
+              <p className="mt-2">On the computer running the app, in its folder, run:</p>
+              <code className="bg-muted mt-1 block rounded p-2 text-xs break-words">
+                docker compose exec api python -m app.reset_password --email you@example.com
+              </code>
+            </details>
+          )}
         </form>
       </CardContent>
     </Card>

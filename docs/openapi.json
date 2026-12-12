@@ -738,6 +738,30 @@
         "title": "InstrumentPage",
         "type": "object"
       },
+      "KiteKeysIn": {
+        "description": "From the user's own app at developers.kite.trade.",
+        "properties": {
+          "api_key": {
+            "pattern": "^[A-Za-z0-9]{6,64}$",
+            "title": "Api Key",
+            "type": "string"
+          },
+          "api_secret": {
+            "format": "password",
+            "maxLength": 128,
+            "minLength": 6,
+            "title": "Api Secret",
+            "type": "string",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "api_key",
+          "api_secret"
+        ],
+        "title": "KiteKeysIn",
+        "type": "object"
+      },
       "KiteLoginUrl": {
         "properties": {
           "url": {
@@ -775,11 +799,6 @@
       },
       "KiteStatusOut": {
         "properties": {
-          "configured": {
-            "description": "Whether the server has a Kite API key and secret.",
-            "title": "Configured",
-            "type": "boolean"
-          },
           "connected": {
             "title": "Connected",
             "type": "boolean"
@@ -796,6 +815,11 @@
             ],
             "title": "Expires At"
           },
+          "has_keys": {
+            "description": "Whether the user has saved a Kite API key and secret.",
+            "title": "Has Keys",
+            "type": "boolean"
+          },
           "kite_user": {
             "anyOf": [
               {
@@ -805,11 +829,12 @@
                 "type": "null"
               }
             ],
+            "description": "The Zerodha account linked to this user.",
             "title": "Kite User"
           }
         },
         "required": [
-          "configured",
+          "has_keys",
           "connected",
           "kite_user",
           "expires_at"
@@ -3175,6 +3200,78 @@
         ]
       }
     },
+    "/kite/keys": {
+      "delete": {
+        "description": "Forget the keys and the link, so the Kite account can be used with another email.",
+        "operationId": "remove_kite_keys_delete",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KiteStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Remove",
+        "tags": [
+          "kite"
+        ]
+      },
+      "put": {
+        "description": "Save the user's own API key and secret. 409 if the key is linked to another user.",
+        "operationId": "save_keys_kite_keys_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KiteKeysIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KiteStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Save Keys",
+        "tags": [
+          "kite"
+        ]
+      }
+    },
     "/kite/login-url": {
       "post": {
         "operationId": "login_url_kite_login_url_post",
@@ -3203,6 +3300,7 @@
     },
     "/kite/session": {
       "delete": {
+        "description": "Log out of Kite. The keys and the link stay.",
         "operationId": "disconnect_kite_session_delete",
         "responses": {
           "200": {
@@ -3227,7 +3325,7 @@
         ]
       },
       "post": {
-        "description": "Exchange the one-time ``request_token`` for a login that lasts until about 06:00 IST.",
+        "description": "Exchange the one-time ``request_token`` for a login that lasts until about 06:00 IST, and\nlink the Kite account to this user. 409 if it is linked to another one.",
         "operationId": "connect_kite_session_post",
         "requestBody": {
           "content": {
