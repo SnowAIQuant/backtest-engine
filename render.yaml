@@ -1,0 +1,88 @@
+# Render Blueprint: the same five parts as docker-compose.yml. See README "Deploy on Render".
+# The browser only talks to `web`; it forwards /api/... to `api` over Render's private network
+# (frontend/src/proxy.ts), so the API needs no public CORS setup.
+services:
+  - type: web
+    name: backtest-web
+    runtime: docker
+    region: singapore
+    plan: free # sleeps after 15 idle minutes; use 0.5c-512mb to keep it awake
+    rootDir: frontend
+    healthCheckPath: /login
+    envVars:
+      - key: NEXT_PUBLIC_API_URL # read at build time
+        value: /api
+      - key: API_HOSTPORT
+        fromService:
+          name: backtest-api
+          type: pserv
+          property: hostport
+
+  - type: pserv # private: only reachable from the other services
+    name: backtest-api
+    runtime: docker
+    region: singapore
+    plan: 0.5c-512mb
+    rootDir: backend
+    preDeployCommand: alembic upgrade head
+    dockerCommand: uvicorn app.main:app --host 0.0.0.0 --port 8000
+    envVars:
+      - key: PORT
+        value: "8000"
+      - key: ENVIRONMENT
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: backtest-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          name: backtest-redis
+          type: keyvalue
+          property: connectionString
+      - key: JWT_SECRET # never change it: saved Kite keys are encrypted with it
+        generateValue: true
+      - key: ANTHROPIC_API_KEY # optional: plain-English strategies
+        sync: false
+
+  - type: worker
+    name: backtest-worker
+    runtime: docker
+    region: singapore
+    plan: 0.5c-512mb
+    rootDir: backend
+    dockerCommand: celery -A app.workers.celery_app worker --loglevel=info --concurrency=2
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: backtest-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          name: backtest-redis
+          type: keyvalue
+          property: connectionString
+      - key: JWT_SECRET # must match the API's
+        fromService:
+          name: backtest-api
+          type: pserv
+          envVarKey: JWT_SECRET
+      - key: ANTHROPIC_API_KEY
+        sync: false
+
+  - type: keyvalue
+    name: backtest-redis
+    region: singapore
+    plan: 256mb
+    maxmemoryPolicy: noeviction # Celery's queue must never be evicted
+    ipAllowList: [] # private network only
+
+databases:
+  - name: backtest-db
+    region: singapore
+    plan: 0.1c-256mb
+    diskSizeGB: 5
+    databaseName: backtest
+    ipAllowList: [] # private network only

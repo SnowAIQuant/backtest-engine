@@ -114,6 +114,19 @@ Set one of these in `.env`, then run `docker compose up -d`:
 
 Everything else works without it.
 
+## Putting it online with Render (optional)
+
+[`render.yaml`](render.yaml) describes the whole app for [Render](https://render.com): the
+website, the API, the worker that runs backtests, Redis and a Postgres database with TimescaleDB.
+In the Render Dashboard choose **New → Blueprint**, pick your copy of this repository and apply it.
+
+- The worker, Redis and the database are on paid plans; Render's free plan has no workers, and its
+  free databases are deleted after 30 days. The website is on the free plan, so it sleeps after
+  15 minutes without visitors and takes about a minute to wake up.
+- Render creates `JWT_SECRET` for you. Never change it: everyone's saved Kite keys become unreadable.
+- Each person sets their Kite app's redirect URL to your site's address followed by `/settings/kite`.
+- Anyone who finds the site can sign up, and they trust your server with their Kite API secret.
+
 ## If something goes wrong
 
 | Problem | Fix |
